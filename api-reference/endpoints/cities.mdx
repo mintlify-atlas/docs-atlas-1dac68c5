@@ -1,7 +1,7 @@
 ---
-title: "Cities API Endpoints: List and Retrieve Cities"
+title: "Cities API Endpoints: List and Retrieve Cities Data"
 sidebarTitle: "Cities"
-description: "REST endpoints to list all cities and retrieve a single city with its places and events. No authentication required."
+description: "REST endpoints to list all cities and retrieve a single city with its places, events, and images. No authentication is required for any city endpoint."
 ---
 
 Cities are the top-level geographical grouping in Tourify. Each city can contain many places and events, and can have one or more images attached via a polymorphic `images` relation. All city endpoints are publicly accessible — no authentication token is required.
@@ -173,7 +173,8 @@ Returns a single city by ID with all related data eager-loaded: images, places (
     <ResponseField name="events[].id" type="integer">Event ID.</ResponseField>
     <ResponseField name="events[].city_id" type="integer">FK to the parent city.</ResponseField>
     <ResponseField name="events[].place_id" type="integer | null">FK to the associated place, if any.</ResponseField>
-    <ResponseField name="events[].name" type="string">Event name.</ResponseField>
+    <ResponseField name="events[].title" type="string">Event title.</ResponseField>
+    <ResponseField name="events[].date" type="string (ISO 8601)">Date and time of the event.</ResponseField>
     <ResponseField name="events[].description" type="string">Event description.</ResponseField>
     <ResponseField name="events[].images" type="array">Polymorphic images attached to the event.</ResponseField>
     <ResponseField name="events[].place" type="object | null">The place where the event is held, if set.</ResponseField>
@@ -257,7 +258,8 @@ curl -X GET http://localhost:8000/api/cities/1 \
       "id": 7,
       "city_id": 1,
       "place_id": 3,
-      "name": "Gaudí Night Tour",
+      "title": "Gaudí Night Tour",
+      "date": "2026-06-20T21:00:00.000000Z",
       "description": "A guided evening tour of Gaudí's masterpieces.",
       "images": [],
       "place": {

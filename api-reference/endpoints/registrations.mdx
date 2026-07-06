@@ -1,8 +1,10 @@
 ---
-title: "Event Registrations API: My Registered Events"
+title: "Event Registrations API: List My Registered Events"
 sidebarTitle: "Registrations"
 description: "List all events the authenticated user has registered for, sorted by event date. Registration and cancellation endpoints are documented under Events."
 ---
+
+The registrations endpoints give authenticated users a view of their upcoming and past event sign-ups. Each registration record includes the full event details — city, place, and images — so the mobile app can render the list without additional requests.
 
 <Note>
   The endpoints to **register** for an event and to **cancel** a registration are documented on the [Events](/api-reference/endpoints/events) page:
@@ -14,7 +16,11 @@ description: "List all events the authenticated user has registered for, sorted 
 
 Returns all event registrations belonging to the authenticated user, with each event's city, place, and images eagerly loaded. Results are sorted by event date ascending, so the next upcoming event appears first.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 ### Response Fields
 
@@ -70,7 +76,8 @@ Returns a JSON array of registration objects.
   Timestamp when the registration record was last updated.
 </ResponseField>
 
-```bash
+```bash Example request
 curl http://localhost:8000/api/my/registrations \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}"
 ```

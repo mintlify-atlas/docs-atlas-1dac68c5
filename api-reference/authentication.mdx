@@ -1,8 +1,10 @@
 ---
-title: "Authenticate Requests to the Tourify API"
+title: "Tourify API Authentication — Laravel Sanctum Bearer Tokens"
 sidebarTitle: "Authentication"
-description: "Tourify uses Laravel Sanctum bearer tokens. Obtain a token via register or login, then pass it in the Authorization header on all protected requests."
+description: "Learn how Tourify uses Laravel Sanctum bearer tokens: obtain a token via register or login, store it securely, and revoke it on logout."
 ---
+
+Tourify authenticates mobile clients with **Laravel Sanctum** opaque bearer tokens. This page explains how tokens are issued, how to include them in requests, their lifetime, and how to revoke them.
 
 ## How It Works
 

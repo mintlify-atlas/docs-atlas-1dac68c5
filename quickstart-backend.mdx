@@ -129,16 +129,14 @@ curl -s http://localhost:8000/api/cities | head -c 500
 You should receive a JSON response containing an array of city objects. A successful response looks like:
 
 ```json
-{
-  "data": [
-    {
-      "id": 1,
-      "name": "Barcelona",
-      "description": "...",
-      "image": "..."
-    }
-  ]
-}
+[
+  {
+    "id": 1,
+    "name": "Barcelona",
+    "description": "...",
+    "country": "..."
+  }
+]
 ```
 
 If you receive a `500` error, double-check your database credentials in `.env` and ensure the `tourify` database exists and migrations have been run.

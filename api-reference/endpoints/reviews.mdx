@@ -1,18 +1,26 @@
 ---
-title: "Reviews API Endpoints: Rate Places and Events"
+title: "Reviews API Endpoints: Submit Ratings for Places and Events"
 sidebarTitle: "Reviews"
 description: "Submit or update a 1–5 star review with an optional comment on a place or event. One review per user per item, updated on repeat submission."
 ---
+
+Reviews allow authenticated users to rate places and events on a 1–5 star scale with an optional written comment. The API enforces one review per user per item — submitting a second review updates the existing record. Computed average ratings are exposed directly on the place and event endpoints.
 
 <Note>
   Average ratings computed from reviews are returned on the place and event list and detail endpoints — you do not need to calculate them client-side.
 </Note>
 
+---
+
 ## POST /api/places/{place}/reviews
 
 Submits a star rating and optional comment for a place. Because the endpoint uses `updateOrCreate`, submitting a second review for the same place simply updates the existing record rather than creating a duplicate. Returns HTTP 201 for both new and updated reviews.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 ### Path Parameters
 
@@ -73,8 +81,9 @@ Submits a star rating and optional comment for a place. Because the endpoint use
   Timestamp when the review was last updated. Will differ from `created_at` on repeat submissions.
 </ResponseField>
 
-```bash
+```bash Example request
 curl -X POST http://localhost:8000/api/places/5/reviews \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}" \
   -H "Content-Type: application/json" \
   -d '{"rating": 4, "comment": "Beautiful spot with great views."}'
@@ -86,7 +95,11 @@ curl -X POST http://localhost:8000/api/places/5/reviews \
 
 Submits a star rating and optional comment for an event. Like the place review endpoint, repeat submissions update the existing review rather than creating a new one. Returns HTTP 201 for both new and updated reviews.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 ### Path Parameters
 
@@ -147,8 +160,9 @@ Submits a star rating and optional comment for an event. Like the place review e
   Timestamp when the review was last updated.
 </ResponseField>
 
-```bash
+```bash Example request
 curl -X POST http://localhost:8000/api/events/12/reviews \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}" \
   -H "Content-Type: application/json" \
   -d '{"rating": 5, "comment": "One of the best local festivals I have attended."}'

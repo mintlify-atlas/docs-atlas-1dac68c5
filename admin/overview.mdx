@@ -1,5 +1,5 @@
 ---
-title: "Tourify Admin Panel: Manage Content and Users"
+title: "Tourify Admin Panel: Dashboard, Content, and User Management"
 sidebarTitle: "Overview"
 description: "The Tourify admin panel is a web-based Blade UI at /admin for managing cities, places, events, categories, users, reviews, and push notifications."
 ---
@@ -8,7 +8,7 @@ description: "The Tourify admin panel is a web-based Blade UI at /admin for mana
 
 The Tourify admin panel is a **server-rendered web interface** built with Laravel Blade templates. It is the central control surface for managing all content that appears in the Tourify mobile app — cities, places, events, categories, users, reviews, and push notifications.
 
-The panel is accessible at `/admin`. Navigating to `/` or `/admin` without an active session automatically redirects you to `/admin/login`.
+The panel is accessible at `/admin`. Navigating to `/` or `/admin` always redirects to `/admin/login`; if you already have an active admin session, the login page then forwards you directly to `/admin/dashboard`.
 
 <Warning>
   The admin panel uses **session-based authentication** — entirely separate from the mobile app's API authentication. The mobile app authenticates via Laravel Sanctum tokens through `/api/*` endpoints. Logging into the admin panel does **not** issue an API token, and API tokens cannot be used to access the admin panel.

@@ -1,7 +1,7 @@
 ---
-title: "Tourify Data Model and Database Schema"
+title: "Tourify Data Model: MySQL Schema and Relationships"
 sidebarTitle: "Data Model"
-description: "Explore Tourify's MySQL schema: entities, relationships, polymorphic tables for images, reviews, and favorites, and migration details."
+description: "Explore Tourify's MySQL schema: entities, Eloquent relationships, polymorphic tables for images, reviews, and favorites, and full migration details."
 ---
 
 Tourify's MySQL schema is managed entirely by Laravel migrations in `backend/database/migrations/`. Eleven application tables cover authentication, tourism content, user interactions, and push notifications. Three of those tables — `images`, `favorites`, and `reviews` — use **polymorphic relationships** so they can belong to multiple entity types without duplicating columns.
@@ -196,7 +196,7 @@ In-app notifications delivered to a specific user. Optionally linked to a source
 
 <Accordion title="images — polymorphic">
 
-One or more images attached to a city, place, or event via nullable morphs.
+One or more images attached to a city, place, or event via standard (non-nullable) morphs.
 
 | Column | Type | Constraints |
 |--------|------|-------------|

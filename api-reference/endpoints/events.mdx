@@ -1,7 +1,11 @@
 ---
-title: "Events API Endpoints: List, Retrieve & Register"
+title: "Events API Endpoints: List, Retrieve, and Register"
 sidebarTitle: "Events"
 description: "REST endpoints for tourist events: list with city and upcoming filters, retrieve event details with registration count, and manage attendance."
+---
+
+Events represent scheduled tourist activities in Tourify — concerts, guided tours, festivals, and more. List and detail endpoints are public; registering for an event requires authentication.
+
 ---
 
 ## GET /api/events
@@ -93,8 +97,9 @@ Returns a JSON array of event objects.
   Timestamp when the event record was last updated.
 </ResponseField>
 
-```bash
+```bash Example request
 curl http://localhost:8000/api/events \
+  -H "Accept: application/json" \
   -G \
   --data-urlencode "city_id=3" \
   --data-urlencode "upcoming=true"
@@ -188,12 +193,14 @@ Returns the full detail for a single event, including its images, city, place, r
   Timestamp when the event record was last updated.
 </ResponseField>
 
-```bash
+```bash Example request
 # Unauthenticated — is_registered will always be false
-curl http://localhost:8000/api/events/12
+curl http://localhost:8000/api/events/12 \
+  -H "Accept: application/json"
 
 # Authenticated — is_registered reflects the token owner's status
 curl http://localhost:8000/api/events/12 \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}"
 ```
 
@@ -203,7 +210,11 @@ curl http://localhost:8000/api/events/12 \
 
 Registers the authenticated user for the specified event. The operation is idempotent — if the user is already registered, the existing registration is returned without creating a duplicate. Returns HTTP 201 on both a new registration and an existing one.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 ### Path Parameters
 
@@ -237,8 +248,9 @@ Registers the authenticated user for the specified event. The operation is idemp
   Timestamp when the registration was last updated.
 </ResponseField>
 
-```bash
+```bash Example request
 curl -X POST http://localhost:8000/api/events/12/register \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}"
 ```
 
@@ -248,7 +260,11 @@ curl -X POST http://localhost:8000/api/events/12/register \
 
 Cancels the authenticated user's registration for the specified event. If no registration exists, the request still returns a success response.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 ### Path Parameters
 
@@ -262,7 +278,8 @@ Cancels the authenticated user's registration for the specified event. If no reg
   A confirmation message. Value: `"Registro cancelado."`
 </ResponseField>
 
-```bash
+```bash Example request
 curl -X DELETE http://localhost:8000/api/events/12/register \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}"
 ```

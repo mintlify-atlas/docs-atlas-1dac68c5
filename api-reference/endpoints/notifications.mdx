@@ -1,14 +1,22 @@
 ---
 title: "Notifications API Endpoints: List and Mark as Read"
 sidebarTitle: "Notifications"
-description: "REST endpoints to list in-app notifications, mark individual notifications as read, and mark all notifications as read. Also covers push token registration."
+description: "REST endpoints to list in-app notifications, mark individual or all as read, and register a device push token. All endpoints require authentication."
+---
+
+Notifications keep users informed of activity within Tourify. The push token endpoint stores an Expo device token against the user's account so the backend can deliver push notifications. In-app notification records are fetched, and individually or bulk-marked as read, via the endpoints below. All notifications endpoints require authentication.
+
 ---
 
 ## POST /api/push-token
 
 Registers an Expo push token on the authenticated user's account (stored in `users.push_token`). Call this endpoint once after the user grants notification permissions in the mobile app, and again whenever the token is refreshed by Expo.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 ### Request Body
 
@@ -22,8 +30,9 @@ Registers an Expo push token on the authenticated user's account (stored in `use
   A confirmation message. Value: `"Token registrado."`
 </ResponseField>
 
-```bash
+```bash Example request
 curl -X POST http://localhost:8000/api/push-token \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}" \
   -H "Content-Type: application/json" \
   -d '{"token": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"}'
@@ -35,7 +44,11 @@ curl -X POST http://localhost:8000/api/push-token \
 
 Returns all in-app notifications for the authenticated user, sorted by most recent first.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 ### Response Fields
 
@@ -77,8 +90,9 @@ Returns a JSON array of notification objects.
   Timestamp when the notification was last updated.
 </ResponseField>
 
-```bash
+```bash Example request
 curl http://localhost:8000/api/notifications \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}"
 ```
 
@@ -88,7 +102,11 @@ curl http://localhost:8000/api/notifications \
 
 Marks a single notification as read by setting `is_read` to `true`. Returns HTTP 403 if the notification belongs to a different user.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 ### Path Parameters
 
@@ -140,8 +158,9 @@ Returns the updated notification object.
   Returns HTTP 403 with `{"message": "No autorizado."}` if the notification belongs to a different user than the one making the request.
 </Warning>
 
-```bash
+```bash Example request
 curl -X PATCH http://localhost:8000/api/notifications/18/read \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}"
 ```
 
@@ -151,7 +170,11 @@ curl -X PATCH http://localhost:8000/api/notifications/18/read \
 
 Marks every unread notification belonging to the authenticated user as read in a single bulk operation.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 <Note>
   Only notifications where `is_read` is `false` are updated — already-read notifications are left untouched.
@@ -163,7 +186,8 @@ Marks every unread notification belonging to the authenticated user as read in a
   A confirmation message. Value: `"Todas las notificaciones marcadas como leídas."`
 </ResponseField>
 
-```bash
+```bash Example request
 curl -X PATCH http://localhost:8000/api/notifications/read-all \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}"
 ```

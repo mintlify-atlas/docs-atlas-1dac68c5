@@ -1,14 +1,22 @@
 ---
-title: "Favorites API Endpoints: Add, List & Remove"
+title: "Favorites API Endpoints: Add, List, and Remove Favorites"
 sidebarTitle: "Favorites"
 description: "REST endpoints for polymorphic favorites. Save places, events, or cities as favorites and remove them by ID or by morph type and ID."
+---
+
+Favorites let users bookmark places, events, or cities for quick access. The favorites system uses a polymorphic morph relation (`favorable`) so all three resource types share a single endpoint. All favorites endpoints require authentication.
+
 ---
 
 ## GET /api/favorites
 
 Returns all items the authenticated user has saved as favorites. Each favorite includes the full favorited item (place, event, or city) with its images loaded.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 ### Response Fields
 
@@ -34,8 +42,9 @@ Returns a JSON array of favorite objects.
   Timestamp when the favorite was saved.
 </ResponseField>
 
-```bash
+```bash Example request
 curl http://localhost:8000/api/favorites \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}"
 ```
 
@@ -45,7 +54,11 @@ curl http://localhost:8000/api/favorites \
 
 Saves an item as a favorite for the authenticated user. The operation is idempotent — if the user has already favorited the same item, the existing favorite is returned without creating a duplicate. Returns HTTP 201 in both cases.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 ### Request Body
 
@@ -83,8 +96,9 @@ Saves an item as a favorite for the authenticated user. The operation is idempot
   Timestamp when the favorite record was last updated.
 </ResponseField>
 
-```bash
+```bash Example request
 curl -X POST http://localhost:8000/api/favorites \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}" \
   -H "Content-Type: application/json" \
   -d '{"favorable_id": 7, "favorable_type": "event"}'
@@ -96,7 +110,11 @@ curl -X POST http://localhost:8000/api/favorites \
 
 Deletes a specific favorite by its record ID. Returns HTTP 403 if the favorite belongs to a different user than the one making the request.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 ### Path Parameters
 
@@ -114,8 +132,9 @@ Deletes a specific favorite by its record ID. Returns HTTP 403 if the favorite b
   Returns HTTP 403 with `{"message": "No autorizado."}` if the favorite record is owned by a different user.
 </Warning>
 
-```bash
+```bash Example request
 curl -X DELETE http://localhost:8000/api/favorites/42 \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}"
 ```
 
@@ -125,7 +144,11 @@ curl -X DELETE http://localhost:8000/api/favorites/42 \
 
 Deletes a favorite by morph type and morph ID, scoped to the authenticated user. Use this endpoint when you know the item type and ID but not the favorite record's own ID. No separate ownership check is needed — the query is automatically scoped to the current user.
 
-**Authentication:** Required (Bearer token)
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
 
 ### Request Body
 
@@ -147,8 +170,9 @@ Deletes a favorite by morph type and morph ID, scoped to the authenticated user.
   This endpoint silently succeeds even if no matching favorite exists for the current user — it will not return a 404.
 </Note>
 
-```bash
+```bash Example request
 curl -X DELETE http://localhost:8000/api/favorites \
+  -H "Accept: application/json" \
   -H "Authorization: Bearer {your-token}" \
   -H "Content-Type: application/json" \
   -d '{"favorable_id": 7, "favorable_type": "event"}'

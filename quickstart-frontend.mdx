@@ -9,7 +9,6 @@ The Tourify frontend is a **React Native** app built with **Expo 54**, targeting
 <Note>
   Before starting, make sure you have:
   - **Node.js 18 or higher** — check with `node --version`
-  - **Expo CLI** — install globally with `npm install -g expo-cli` if you don't have it
   - **A running Tourify backend** — follow the [Backend Setup](./quickstart-backend) guide first, then note the URL shown by `php artisan serve` (default: `http://localhost:8000`)
 </Note>
 
@@ -125,8 +124,8 @@ Once a user is logged in they land on the tab bar with four destinations:
 | Tab | Screen | Description |
 |-----|--------|-------------|
 | **Home** (`Inicio`) | `HomeScreen` | Featured places, categories, and promotions. Supports text search and category filtering. |
-| **Explore** (`Explorar`) | `ExploreScreen` | Browse all cities and upcoming events in a card layout. |
-| **Favorites** (`Favoritos`) | `FavoritesScreen` | All places and events the user has saved. Powered by the `GET /api/favorites` endpoint. |
+| **Explore** (`Explorar`) | `ExploreScreen` | Browse all cities, categories, and upcoming events in a card layout. |
+| **Favorites** (`Favoritos`) | `FavoritesScreen` | All places, events, and cities the user has saved. Powered by the `GET /api/favorites` endpoint. |
 | **Profile** (`Perfil`) | `ProfileScreen` | Account details, access to registrations, notifications, and logout. |
 
 ### Stack screens (authenticated)
