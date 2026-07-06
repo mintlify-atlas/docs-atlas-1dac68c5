@@ -1,0 +1,330 @@
+---
+title: "Authentication in Tourify: Register, Login & Tokens"
+sidebarTitle: "Authentication"
+description: "Tourify uses Laravel Sanctum bearer tokens for API authentication. Learn how to register, log in, retrieve the current user, and log out."
+---
+
+## Overview
+
+Tourify authenticates API requests using **Laravel Sanctum bearer tokens**. There are no session cookies — every protected request must include a token in the `Authorization` header. On the mobile client the token is persisted securely using **Expo SecureStore** (or `localStorage` on web), so it survives app restarts without requiring the user to log in again.
+
+<Warning>
+  All protected endpoints require the `Authorization: Bearer {your-token}` header. Requests made without a valid token will receive a `401 Unauthenticated` response.
+</Warning>
+
+---
+
+## Endpoints
+
+### POST /api/auth/register
+
+Create a new user account. On success the API returns the new user object and a Sanctum plain-text token that can be used immediately.
+
+**Required fields**
+
+<ParamField body="name" type="string" required>
+  The user's display name. Maximum 255 characters.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  A unique, valid e-mail address.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Minimum 8 characters.
+</ParamField>
+
+<ParamField body="password_confirmation" type="string" required>
+  Must match `password` exactly.
+</ParamField>
+
+<CodeGroup>
+```bash cURL
+curl -s -X POST http://localhost:8000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "María García",
+    "email": "maria@example.com",
+    "password": "secret123",
+    "password_confirmation": "secret123"
+  }'
+```
+
+```json Response (201)
+{
+  "user": {
+    "id": 42,
+    "name": "María García",
+    "email": "maria@example.com",
+    "role_id": 2,
+    "created_at": "2025-06-01T10:00:00.000000Z",
+    "updated_at": "2025-06-01T10:00:00.000000Z"
+  },
+  "token": "14|aBcDeFgHiJkLmNoPqRsTuVwXyZ1234567890"
+}
+```
+</CodeGroup>
+
+---
+
+### POST /api/auth/login
+
+Authenticate an existing user and receive a new Sanctum token.
+
+**Required fields**
+
+<ParamField body="email" type="string" required>
+  The user's registered e-mail address.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The user's password.
+</ParamField>
+
+<CodeGroup>
+```bash cURL
+curl -s -X POST http://localhost:8000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "email": "maria@example.com",
+    "password": "secret123"
+  }'
+```
+
+```json Response (200)
+{
+  "user": {
+    "id": 42,
+    "name": "María García",
+    "email": "maria@example.com",
+    "role_id": 2,
+    "created_at": "2025-06-01T10:00:00.000000Z",
+    "updated_at": "2025-06-01T10:00:00.000000Z"
+  },
+  "token": "15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321"
+}
+```
+
+```json Response (422 — wrong credentials)
+{
+  "message": "Las credenciales no son correctas.",
+  "errors": {
+    "email": ["Las credenciales no son correctas."]
+  }
+}
+```
+</CodeGroup>
+
+---
+
+### GET /api/auth/me
+
+Returns the currently authenticated user with their role loaded. Requires authentication.
+
+<CodeGroup>
+```bash cURL
+curl -s http://localhost:8000/api/auth/me \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321"
+```
+
+```json Response (200)
+{
+  "id": 42,
+  "name": "María García",
+  "email": "maria@example.com",
+  "role_id": 2,
+  "push_token": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxx]",
+  "created_at": "2025-06-01T10:00:00.000000Z",
+  "updated_at": "2025-06-01T10:00:00.000000Z",
+  "role": {
+    "id": 2,
+    "name": "user"
+  }
+}
+```
+</CodeGroup>
+
+---
+
+### POST /api/auth/logout
+
+Deletes the current access token, effectively invalidating it on the server. Requires authentication.
+
+<CodeGroup>
+```bash cURL
+curl -s -X POST http://localhost:8000/api/auth/logout \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321"
+```
+
+```json Response (200)
+{
+  "message": "Sesión cerrada correctamente."
+}
+```
+</CodeGroup>
+
+---
+
+### POST /api/auth/forgot-password
+
+Initiates a password-reset flow for the given e-mail address.
+
+<ParamField body="email" type="string" required>
+  The e-mail address associated with the account.
+</ParamField>
+
+<Note>
+  This endpoint **always returns a success message** regardless of whether the e-mail exists in the database. This is intentional — it prevents attackers from enumerating which e-mail addresses are registered with Tourify.
+</Note>
+
+<CodeGroup>
+```bash cURL
+curl -s -X POST http://localhost:8000/api/auth/forgot-password \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"email": "maria@example.com"}'
+```
+
+```json Response (200)
+{
+  "message": "Si el correo está registrado, recibirás instrucciones en breve."
+}
+```
+</CodeGroup>
+
+---
+
+## Token storage on the client
+
+After a successful login or registration the frontend persists the token using a thin wrapper around **Expo SecureStore** (native) and `localStorage` (web). The token is keyed as `"auth_token"`.
+
+```js storage.js
+import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
+
+const isWeb = Platform.OS === "web";
+
+export const storage = {
+  getItem: (key) =>
+    isWeb
+      ? Promise.resolve(localStorage.getItem(key))
+      : SecureStore.getItemAsync(key),
+
+  setItem: (key, value) =>
+    isWeb
+      ? Promise.resolve(localStorage.setItem(key, value))
+      : SecureStore.setItemAsync(key, value),
+
+  deleteItem: (key) =>
+    isWeb
+      ? Promise.resolve(localStorage.removeItem(key))
+      : SecureStore.deleteItemAsync(key),
+};
+```
+
+Every API call reads the stored token and injects it into the `Authorization` header automatically:
+
+```js services/post.js
+import { storage } from "./storage";
+
+const API_URL = "http://localhost:8000/api";
+
+async function getAuthHeaders() {
+  const token = await storage.getItem("auth_token");
+  return {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
+async function request(endpoint, method, data) {
+  const headers = await getAuthHeaders();
+  const options = { method, headers };
+  if (data !== undefined) options.body = JSON.stringify(data);
+
+  const response = await fetch(`${API_URL}${endpoint}`, options);
+  const json = await response.json();
+
+  if (!response.ok) {
+    const message =
+      json.message ||
+      Object.values(json.errors || {})[0]?.[0] ||
+      "Error en la solicitud";
+    throw new Error(message);
+  }
+
+  return json;
+}
+
+export const post = (endpoint, data) => request(endpoint, "POST", data);
+export const get  = (endpoint)       => request(endpoint, "GET");
+export const patch = (endpoint, data = {}) => request(endpoint, "PATCH", data);
+export const del  = (endpoint, data) => request(endpoint, "DELETE", data);
+```
+
+The `useLogin` and `useRegister` hooks call `storage.setItem("auth_token", data.token)` immediately after a successful API response:
+
+```js hooks/useLogin.js
+import { useCallback, useState } from "react";
+import { Alert } from "react-native";
+import { post } from "../services/post";
+import { storage } from "../services/storage";
+
+export function useLogin() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleLogin = useCallback(
+    async (onSuccess) => {
+      if (!email.trim() || !password.trim()) {
+        Alert.alert("Error", "Por favor completa todos los campos.");
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await post("/auth/login", { email, password });
+        await storage.setItem("auth_token", data.token); // ← persisted here
+        onSuccess?.(data);
+      } catch (err) {
+        setError(err.message);
+        Alert.alert("Error", err.message || "No se pudo iniciar sesión.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [email, password],
+  );
+
+  return { email, setEmail, password, setPassword, loading, error, handleLogin };
+}
+```
+
+---
+
+## Authentication flow summary
+
+<Steps>
+  <Step title="Register or log in">
+    Call `POST /api/auth/register` or `POST /api/auth/login`. Both return `{ user, token }`.
+  </Step>
+  <Step title="Persist the token">
+    Store the token with `storage.setItem("auth_token", token)`. On native devices this writes to Expo SecureStore; on web it writes to `localStorage`.
+  </Step>
+  <Step title="Attach the token to every request">
+    `getAuthHeaders()` reads the token from storage and adds `Authorization: Bearer {token}` to each fetch call automatically.
+  </Step>
+  <Step title="Access protected endpoints">
+    Any route inside the `auth:sanctum` middleware group — favorites, reviews, notifications, event registrations — will accept the request.
+  </Step>
+  <Step title="Log out">
+    Call `POST /api/auth/logout`. The server deletes the token; remove it from local storage as well.
+  </Step>
+</Steps>

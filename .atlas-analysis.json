@@ -1,0 +1,118 @@
+{
+  "projectType": "saas",
+  "projectName": "Tourify",
+  "projectDescription": "A cross-platform mobile app (Expo/React Native) backed by a Laravel 13 REST API that lets users explore cities, places of interest, and tourist events — with favorites, reviews, event registration, and push notifications.",
+  "theme": "almond",
+  "primaryColor": "#0d9d8e",
+  "lightColor": "#49bfb0",
+  "darkColor": "#087a6e",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart-backend",
+              "quickstart-frontend"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/authentication",
+              "features/cities-and-places",
+              "features/events",
+              "features/favorites",
+              "features/reviews",
+              "features/notifications"
+            ]
+          },
+          {
+            "group": "Admin Panel",
+            "pages": [
+              "admin/overview",
+              "admin/managing-content",
+              "admin/users-and-roles"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/data-model",
+              "architecture/frontend-structure"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/overview",
+              "api-reference/authentication"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api-reference/endpoints/auth",
+              "api-reference/endpoints/cities",
+              "api-reference/endpoints/categories",
+              "api-reference/endpoints/places",
+              "api-reference/endpoints/events",
+              "api-reference/endpoints/favorites",
+              "api-reference/endpoints/reviews",
+              "api-reference/endpoints/registrations",
+              "api-reference/endpoints/notifications"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Token-based authentication via Laravel Sanctum (register, login, password recovery, logout)",
+    "Browse and filter cities, categories, places, and events",
+    "Polymorphic favorites — save places, events, or cities",
+    "Polymorphic reviews with 1–5 star ratings and optional comments",
+    "Event registration — sign up and cancel attendance",
+    "Push notifications via Expo Push Service with in-app notification center",
+    "Web-based admin panel for full content management (cities, places, events, categories)",
+    "Role-based access control (admin vs. regular user)",
+    "React Native / Expo frontend targeting iOS, Android, and Web"
+  ],
+  "publicApiSurface": [
+    "POST /api/auth/register",
+    "POST /api/auth/login",
+    "POST /api/auth/logout",
+    "GET /api/auth/me",
+    "POST /api/auth/forgot-password",
+    "GET /api/cities",
+    "GET /api/cities/{city}",
+    "GET /api/categories",
+    "GET /api/categories/{category}",
+    "GET /api/places",
+    "GET /api/places/{place}",
+    "GET /api/events",
+    "GET /api/events/{event}",
+    "GET /api/favorites",
+    "POST /api/favorites",
+    "DELETE /api/favorites/{favorite}",
+    "DELETE /api/favorites",
+    "POST /api/places/{place}/reviews",
+    "POST /api/events/{event}/reviews",
+    "GET /api/my/registrations",
+    "POST /api/events/{event}/register",
+    "DELETE /api/events/{event}/register",
+    "GET /api/notifications",
+    "PATCH /api/notifications/read-all",
+    "PATCH /api/notifications/{notification}/read",
+    "POST /api/push-token"
+  ]
+}

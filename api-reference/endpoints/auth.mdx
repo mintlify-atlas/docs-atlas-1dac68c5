@@ -1,0 +1,340 @@
+---
+title: "Authentication API Endpoints: Register, Login, Logout"
+sidebarTitle: "Auth"
+description: "REST endpoints for user authentication in Tourify: register a new account, log in, retrieve current user, log out, and request a password reset."
+---
+
+Authentication is handled via [Laravel Sanctum](https://laravel.com/docs/sanctum) and uses opaque bearer tokens. On a successful register or login the API returns a plain-text token that must be included in the `Authorization: Bearer <token>` header for every protected request.
+
+---
+
+## Register
+
+<Badge variant="default">POST</Badge> `/api/auth/register`
+
+Creates a new user account and returns the newly created user object together with a Sanctum bearer token. New accounts are assigned the default role (`role_id: 2`).
+
+**Authentication:** Not required.
+
+### Request body
+
+<ParamField body="name" type="string" required>
+  The user's display name. Maximum 255 characters.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  A valid, unique email address. Must not already exist in the `users` table.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Plain-text password. Minimum 8 characters. Must match `password_confirmation`.
+</ParamField>
+
+<ParamField body="password_confirmation" type="string" required>
+  Must be identical to `password`. Used for server-side confirmation; not stored.
+</ParamField>
+
+### Response — `201 Created`
+
+<ResponseField name="user" type="object">
+  The newly created user resource.
+
+  <Expandable title="user fields">
+    <ResponseField name="user.id" type="integer">
+      Auto-incremented user ID.
+    </ResponseField>
+    <ResponseField name="user.name" type="string">
+      The user's display name.
+    </ResponseField>
+    <ResponseField name="user.email" type="string">
+      The user's email address.
+    </ResponseField>
+    <ResponseField name="user.role_id" type="integer">
+      The assigned role ID. Defaults to `2` for regular users.
+    </ResponseField>
+    <ResponseField name="user.push_token" type="string | null">
+      Device push-notification token. `null` until registered via `/api/push-token`.
+    </ResponseField>
+    <ResponseField name="user.created_at" type="string">
+      ISO 8601 timestamp of account creation.
+    </ResponseField>
+    <ResponseField name="user.updated_at" type="string">
+      ISO 8601 timestamp of the last update.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="token" type="string">
+  Plain-text Sanctum bearer token. Store this securely on the client and include it in subsequent authenticated requests as `Authorization: Bearer <token>`.
+</ResponseField>
+
+```bash Example request
+curl -X POST http://localhost:8000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "password": "secret1234",
+    "password_confirmation": "secret1234"
+  }'
+```
+
+```json Example response (201)
+{
+  "user": {
+    "id": 42,
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "role_id": 2,
+    "push_token": null,
+    "created_at": "2026-05-15T10:30:00.000000Z",
+    "updated_at": "2026-05-15T10:30:00.000000Z"
+  },
+  "token": "1|aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789"
+}
+```
+
+---
+
+## Login
+
+<Badge variant="default">POST</Badge> `/api/auth/login`
+
+Validates credentials and returns the authenticated user along with a fresh Sanctum bearer token.
+
+**Authentication:** Not required.
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  The email address of the registered account.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The plain-text password for the account.
+</ParamField>
+
+### Response — `200 OK`
+
+<ResponseField name="user" type="object">
+  The authenticated user resource (same shape as the register response).
+
+  <Expandable title="user fields">
+    <ResponseField name="user.id" type="integer">
+      The user's ID.
+    </ResponseField>
+    <ResponseField name="user.name" type="string">
+      The user's display name.
+    </ResponseField>
+    <ResponseField name="user.email" type="string">
+      The user's email address.
+    </ResponseField>
+    <ResponseField name="user.role_id" type="integer">
+      The user's role ID.
+    </ResponseField>
+    <ResponseField name="user.push_token" type="string | null">
+      Device push-notification token, if set.
+    </ResponseField>
+    <ResponseField name="user.created_at" type="string">
+      ISO 8601 account creation timestamp.
+    </ResponseField>
+    <ResponseField name="user.updated_at" type="string">
+      ISO 8601 last-update timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="token" type="string">
+  Plain-text Sanctum bearer token for subsequent authenticated requests.
+</ResponseField>
+
+<Warning>
+  If the email is not found **or** the password is incorrect, the API returns `422 Unprocessable Content` with a validation error on the `email` field. The response intentionally does not distinguish between the two cases.
+</Warning>
+
+```bash Example request
+curl -X POST http://localhost:8000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "email": "ada@example.com",
+    "password": "secret1234"
+  }'
+```
+
+```json Example response (200)
+{
+  "user": {
+    "id": 42,
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "role_id": 2,
+    "push_token": null,
+    "created_at": "2026-05-15T10:30:00.000000Z",
+    "updated_at": "2026-05-15T10:30:00.000000Z"
+  },
+  "token": "2|xYzAbCdEfGhIjKlMnOpQrStUvWxYz9876543210"
+}
+```
+
+```json Example response (422)
+{
+  "message": "Las credenciales no son correctas.",
+  "errors": {
+    "email": ["Las credenciales no son correctas."]
+  }
+}
+```
+
+---
+
+## Logout
+
+<Badge variant="default">POST</Badge> `/api/auth/logout`
+
+Deletes the bearer token that was used to make this request, effectively ending the current session. Other active tokens belonging to the same user are not affected.
+
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
+
+### Response — `200 OK`
+
+<ResponseField name="message" type="string">
+  A confirmation message indicating the session was closed successfully. Value: `"Sesión cerrada correctamente."`
+</ResponseField>
+
+```bash Example request
+curl -X POST http://localhost:8000/api/auth/logout \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 2|xYzAbCdEfGhIjKlMnOpQrStUvWxYz9876543210"
+```
+
+```json Example response (200)
+{
+  "message": "Sesión cerrada correctamente."
+}
+```
+
+---
+
+## Get Authenticated User
+
+<Badge variant="default">GET</Badge> `/api/auth/me`
+
+Returns the currently authenticated user with the `role` relation eager-loaded.
+
+<Note>
+  This endpoint requires authentication. Include your bearer token in the `Authorization` header.
+</Note>
+
+**Authentication:** Required (`auth:sanctum`).
+
+### Response — `200 OK`
+
+<ResponseField name="id" type="integer">
+  The user's ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The user's display name.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  The user's email address.
+</ResponseField>
+
+<ResponseField name="role_id" type="integer">
+  The foreign key referencing the user's role.
+</ResponseField>
+
+<ResponseField name="push_token" type="string | null">
+  Device push-notification token, if registered.
+</ResponseField>
+
+<ResponseField name="role" type="object">
+  The user's role resource, loaded via the `BelongsTo` relation.
+
+  <Expandable title="role fields">
+    <ResponseField name="role.id" type="integer">
+      Role ID.
+    </ResponseField>
+    <ResponseField name="role.name" type="string">
+      Role name (e.g. `"admin"`, `"user"`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 account creation timestamp.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string">
+  ISO 8601 last-update timestamp.
+</ResponseField>
+
+```bash Example request
+curl -X GET http://localhost:8000/api/auth/me \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 2|xYzAbCdEfGhIjKlMnOpQrStUvWxYz9876543210"
+```
+
+```json Example response (200)
+{
+  "id": 42,
+  "name": "Ada Lovelace",
+  "email": "ada@example.com",
+  "role_id": 2,
+  "push_token": null,
+  "role": {
+    "id": 2,
+    "name": "user"
+  },
+  "created_at": "2026-05-15T10:30:00.000000Z",
+  "updated_at": "2026-05-15T10:30:00.000000Z"
+}
+```
+
+---
+
+## Forgot Password
+
+<Badge variant="default">POST</Badge> `/api/auth/forgot-password`
+
+Accepts an email address and, if an account with that address exists, generates a password-reset token stored in `remember_token`. The endpoint always returns `200 OK` regardless of whether the email is registered.
+
+<Note>
+  To prevent user enumeration, the response is identical whether or not the provided email is associated with an account. No reset email is sent in the current implementation — the endpoint acknowledges the request only.
+</Note>
+
+**Authentication:** Not required.
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  The email address for which to request a password reset. Must be a valid email format.
+</ParamField>
+
+### Response — `200 OK`
+
+<ResponseField name="message" type="string">
+  A fixed acknowledgement message returned regardless of whether the email exists. Value: `"Si el correo está registrado, recibirás instrucciones en breve."`
+</ResponseField>
+
+```bash Example request
+curl -X POST http://localhost:8000/api/auth/forgot-password \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "email": "ada@example.com"
+  }'
+```
+
+```json Example response (200)
+{
+  "message": "Si el correo está registrado, recibirás instrucciones en breve."
+}
+```

@@ -1,0 +1,76 @@
+---
+title: "Event Registrations API: My Registered Events"
+sidebarTitle: "Registrations"
+description: "List all events the authenticated user has registered for, sorted by event date. Registration and cancellation endpoints are documented under Events."
+---
+
+<Note>
+  The endpoints to **register** for an event and to **cancel** a registration are documented on the [Events](/api-reference/endpoints/events) page:
+  - `POST /api/events/{event}/register` — register for an event
+  - `DELETE /api/events/{event}/register` — cancel a registration
+</Note>
+
+## GET /api/my/registrations
+
+Returns all event registrations belonging to the authenticated user, with each event's city, place, and images eagerly loaded. Results are sorted by event date ascending, so the next upcoming event appears first.
+
+**Authentication:** Required (Bearer token)
+
+### Response Fields
+
+Returns a JSON array of registration objects.
+
+<ResponseField name="id" type="integer">
+  Unique identifier of the registration record.
+</ResponseField>
+
+<ResponseField name="user_id" type="integer">
+  ID of the registered user.
+</ResponseField>
+
+<ResponseField name="event_id" type="integer">
+  ID of the event that was registered for.
+</ResponseField>
+
+<ResponseField name="event" type="object">
+  The full event object for this registration.
+
+  <Expandable title="event object">
+    <ResponseField name="id" type="integer">Unique identifier of the event.</ResponseField>
+    <ResponseField name="title" type="string">Display title of the event.</ResponseField>
+    <ResponseField name="description" type="string">Full description of the event.</ResponseField>
+    <ResponseField name="date" type="string (ISO 8601)">Date and time of the event.</ResponseField>
+    <ResponseField name="city_id" type="integer">ID of the city the event belongs to.</ResponseField>
+    <ResponseField name="place_id" type="integer | null">ID of the associated place, or `null`.</ResponseField>
+    <ResponseField name="city" type="object">
+      The city the event is held in.
+      <Expandable title="city object">
+        <ResponseField name="id" type="integer">City ID.</ResponseField>
+        <ResponseField name="name" type="string">Name of the city.</ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="place" type="object | null">
+      The place where the event is hosted, or `null` if not linked to a specific place.
+      <Expandable title="place object">
+        <ResponseField name="id" type="integer">Place ID.</ResponseField>
+        <ResponseField name="name" type="string">Name of the place.</ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="images" type="array">
+      Array of image objects for the event. Each object contains `id`, `url`, `imageable_id`, and `imageable_type`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="created_at" type="string (ISO 8601)">
+  Timestamp when the registration was created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string (ISO 8601)">
+  Timestamp when the registration record was last updated.
+</ResponseField>
+
+```bash
+curl http://localhost:8000/api/my/registrations \
+  -H "Authorization: Bearer {your-token}"
+```

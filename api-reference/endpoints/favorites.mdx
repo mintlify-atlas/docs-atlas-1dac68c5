@@ -1,0 +1,155 @@
+---
+title: "Favorites API Endpoints: Add, List & Remove"
+sidebarTitle: "Favorites"
+description: "REST endpoints for polymorphic favorites. Save places, events, or cities as favorites and remove them by ID or by morph type and ID."
+---
+
+## GET /api/favorites
+
+Returns all items the authenticated user has saved as favorites. Each favorite includes the full favorited item (place, event, or city) with its images loaded.
+
+**Authentication:** Required (Bearer token)
+
+### Response Fields
+
+Returns a JSON array of favorite objects.
+
+<ResponseField name="id" type="integer">
+  Unique identifier of the favorite record.
+</ResponseField>
+
+<ResponseField name="favorable_type" type="string">
+  The type of the favorited item. One of: `place`, `event`, `city`.
+</ResponseField>
+
+<ResponseField name="favorable_id" type="integer">
+  The ID of the favorited item within its type.
+</ResponseField>
+
+<ResponseField name="favorable" type="object">
+  The full favorited resource (place, event, or city) with its `images` array eagerly loaded.
+</ResponseField>
+
+<ResponseField name="created_at" type="string (ISO 8601)">
+  Timestamp when the favorite was saved.
+</ResponseField>
+
+```bash
+curl http://localhost:8000/api/favorites \
+  -H "Authorization: Bearer {your-token}"
+```
+
+---
+
+## POST /api/favorites
+
+Saves an item as a favorite for the authenticated user. The operation is idempotent — if the user has already favorited the same item, the existing favorite is returned without creating a duplicate. Returns HTTP 201 in both cases.
+
+**Authentication:** Required (Bearer token)
+
+### Request Body
+
+<ParamField body="favorable_id" type="integer" required>
+  The ID of the item to favorite (e.g., the place ID, event ID, or city ID).
+</ParamField>
+
+<ParamField body="favorable_type" type="string" required>
+  The type of item to favorite. Must be one of: `place`, `event`, `city`.
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="id" type="integer">
+  Unique identifier of the favorite record.
+</ResponseField>
+
+<ResponseField name="user_id" type="integer">
+  ID of the user who owns this favorite.
+</ResponseField>
+
+<ResponseField name="favorable_id" type="integer">
+  ID of the favorited item.
+</ResponseField>
+
+<ResponseField name="favorable_type" type="string">
+  Type string of the favorited item. One of: `place`, `event`, `city`.
+</ResponseField>
+
+<ResponseField name="created_at" type="string (ISO 8601)">
+  Timestamp when the favorite was created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string (ISO 8601)">
+  Timestamp when the favorite record was last updated.
+</ResponseField>
+
+```bash
+curl -X POST http://localhost:8000/api/favorites \
+  -H "Authorization: Bearer {your-token}" \
+  -H "Content-Type: application/json" \
+  -d '{"favorable_id": 7, "favorable_type": "event"}'
+```
+
+---
+
+## DELETE /api/favorites/{favorite}
+
+Deletes a specific favorite by its record ID. Returns HTTP 403 if the favorite belongs to a different user than the one making the request.
+
+**Authentication:** Required (Bearer token)
+
+### Path Parameters
+
+<ParamField path="favorite" type="integer" required>
+  The ID of the favorite record to delete.
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="message" type="string">
+  A confirmation message. Value: `"Favorito eliminado."`
+</ResponseField>
+
+<Warning>
+  Returns HTTP 403 with `{"message": "No autorizado."}` if the favorite record is owned by a different user.
+</Warning>
+
+```bash
+curl -X DELETE http://localhost:8000/api/favorites/42 \
+  -H "Authorization: Bearer {your-token}"
+```
+
+---
+
+## DELETE /api/favorites
+
+Deletes a favorite by morph type and morph ID, scoped to the authenticated user. Use this endpoint when you know the item type and ID but not the favorite record's own ID. No separate ownership check is needed — the query is automatically scoped to the current user.
+
+**Authentication:** Required (Bearer token)
+
+### Request Body
+
+<ParamField body="favorable_id" type="integer" required>
+  The ID of the favorited item to remove (e.g., the place ID, event ID, or city ID).
+</ParamField>
+
+<ParamField body="favorable_type" type="string" required>
+  The type of the favorited item. Must be one of: `place`, `event`, `city`.
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="message" type="string">
+  A confirmation message. Value: `"Favorito eliminado."`
+</ResponseField>
+
+<Note>
+  This endpoint silently succeeds even if no matching favorite exists for the current user — it will not return a 404.
+</Note>
+
+```bash
+curl -X DELETE http://localhost:8000/api/favorites \
+  -H "Authorization: Bearer {your-token}" \
+  -H "Content-Type: application/json" \
+  -d '{"favorable_id": 7, "favorable_type": "event"}'
+```

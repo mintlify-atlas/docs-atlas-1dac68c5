@@ -1,0 +1,183 @@
+---
+title: "Tourify REST API Reference Overview"
+sidebarTitle: "Overview"
+description: "The Tourify API is a JSON REST API built with Laravel 13. Base URL, authentication, response format, and error handling reference."
+---
+
+## Base URL
+
+| Environment | Base URL                      |
+| ----------- | ----------------------------- |
+| Development | `http://localhost:8000/api`   |
+| Production  | `https://<your-server>/api`   |
+
+<Note>
+  The API does not use a versioning prefix — all routes are mounted directly under `/api/`. For example, the login endpoint is `/api/auth/login`, not `/api/v1/auth/login`.
+</Note>
+
+---
+
+## Response Format
+
+Every response from the Tourify API is JSON. Successful responses return the requested resource or a confirmation message directly at the top level. There is no universal `data` wrapper — the shape varies per endpoint.
+
+**Single resource example**
+
+```json
+{
+  "id": 1,
+  "name": "María García",
+  "email": "maria@example.com",
+  "role_id": 2,
+  "push_token": null,
+  "created_at": "2024-06-01T10:00:00.000000Z",
+  "updated_at": "2024-06-01T10:00:00.000000Z"
+}
+```
+
+**Collection example**
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Barcelona",
+    "country": "Spain"
+  },
+  {
+    "id": 2,
+    "name": "Madrid",
+    "country": "Spain"
+  }
+]
+```
+
+**Action confirmation example**
+
+```json
+{
+  "message": "Sesión cerrada correctamente."
+}
+```
+
+---
+
+## Authentication
+
+Tourify uses **Laravel Sanctum bearer tokens** for authentication. Tokens are plain-text strings tied to a specific user and device session.
+
+To authenticate a request, include the token in the `Authorization` header:
+
+```
+Authorization: Bearer {your-token}
+```
+
+Obtain a token by calling `POST /api/auth/register` or `POST /api/auth/login`. Both endpoints return a `user` object and a `token` string.
+
+See the [Authentication](/api-reference/authentication) page for the full token lifecycle.
+
+---
+
+## Endpoint Categories
+
+### Public — No authentication required
+
+These endpoints are open to all clients without any token:
+
+| Resource       | Endpoints                                                  |
+| -------------- | ---------------------------------------------------------- |
+| **Auth**       | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/forgot-password` |
+| **Cities**     | `GET /api/cities`, `GET /api/cities/{city}`                |
+| **Categories** | `GET /api/categories`, `GET /api/categories/{category}`    |
+| **Places**     | `GET /api/places`, `GET /api/places/{place}`               |
+| **Events**     | `GET /api/events`, `GET /api/events/{event}`               |
+
+### Protected — `Authorization: Bearer {token}` required
+
+These endpoints require a valid Sanctum token. Requests without a token or with an invalid token receive `HTTP 401 Unauthenticated`.
+
+| Resource              | Endpoints                                                                                      |
+| --------------------- | ---------------------------------------------------------------------------------------------- |
+| **Auth (user)**       | `POST /api/auth/logout`, `GET /api/auth/me`                                                   |
+| **Favorites**         | `GET /api/favorites`, `POST /api/favorites`, `DELETE /api/favorites/{favorite}`, `DELETE /api/favorites` |
+| **Reviews**           | `POST /api/places/{place}/reviews`, `POST /api/events/{event}/reviews`                         |
+| **Registrations**     | `GET /api/my/registrations`, `POST /api/events/{event}/register`, `DELETE /api/events/{event}/register` |
+| **Notifications**     | `GET /api/notifications`, `PATCH /api/notifications/read-all`, `PATCH /api/notifications/{notification}/read` |
+| **Push Token**        | `POST /api/push-token`                                                                         |
+
+---
+
+## Resource Groups
+
+<CardGroup cols={3}>
+  <Card title="Auth" icon="key" href="/api-reference/endpoints/auth">
+    Register, login, logout, get current user, and forgot-password.
+  </Card>
+  <Card title="Cities" icon="city" href="/api-reference/endpoints/cities">
+    List and retrieve tourism cities.
+  </Card>
+  <Card title="Categories" icon="tags" href="/api-reference/endpoints/categories">
+    List and retrieve place/event categories.
+  </Card>
+  <Card title="Places" icon="map-pin" href="/api-reference/endpoints/places">
+    Browse and retrieve points of interest.
+  </Card>
+  <Card title="Events" icon="calendar" href="/api-reference/endpoints/events">
+    Discover and retrieve tourism events.
+  </Card>
+  <Card title="Favorites" icon="heart" href="/api-reference/endpoints/favorites">
+    Save and manage the authenticated user's favorites.
+  </Card>
+  <Card title="Reviews" icon="star" href="/api-reference/endpoints/reviews">
+    Submit reviews for places and events.
+  </Card>
+  <Card title="Registrations" icon="ticket" href="/api-reference/endpoints/registrations">
+    Register for and manage event attendance.
+  </Card>
+  <Card title="Notifications" icon="bell" href="/api-reference/endpoints/notifications">
+    Retrieve and mark in-app notifications as read.
+  </Card>
+</CardGroup>
+
+---
+
+## HTTP Status Codes
+
+| Code  | Meaning                | When it occurs                                                         |
+| ----- | ---------------------- | ---------------------------------------------------------------------- |
+| `200` | OK                     | Successful `GET`, `PATCH`, or `DELETE` request.                        |
+| `201` | Created                | Resource successfully created (e.g., `POST /api/auth/register`).       |
+| `401` | Unauthenticated        | Missing, invalid, or revoked bearer token on a protected endpoint.     |
+| `403` | Forbidden              | Token is valid but the user lacks permission for the requested action. |
+| `404` | Not Found              | The requested resource ID does not exist.                              |
+| `422` | Unprocessable Entity   | Request payload failed validation. See the error body below.           |
+
+---
+
+## Validation Errors (422)
+
+When a request fails Laravel's validation rules, the API returns `HTTP 422` with a JSON body containing a human-readable `message` and an `errors` object that maps each invalid field to an array of error strings.
+
+```json
+{
+  "message": "The email field must be a valid email address. (and 1 more error)",
+  "errors": {
+    "email": [
+      "The email field must be a valid email address."
+    ],
+    "password": [
+      "The password field must be at least 8 characters."
+    ]
+  }
+}
+```
+
+<Info>
+  The `errors` object always uses the request field name as the key. Iterate over `errors` in your client to surface per-field validation messages in the UI.
+</Info>
+
+---
+
+## CORS
+
+The API is configured to accept requests from any origin (`allowed_origins: *`) on all HTTP methods and headers. This means the Expo app — running on any local IP during development — can reach the API without additional CORS configuration changes.

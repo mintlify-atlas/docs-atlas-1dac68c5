@@ -1,0 +1,169 @@
+---
+title: "Notifications API Endpoints: List and Mark as Read"
+sidebarTitle: "Notifications"
+description: "REST endpoints to list in-app notifications, mark individual notifications as read, and mark all notifications as read. Also covers push token registration."
+---
+
+## POST /api/push-token
+
+Registers an Expo push token on the authenticated user's account (stored in `users.push_token`). Call this endpoint once after the user grants notification permissions in the mobile app, and again whenever the token is refreshed by Expo.
+
+**Authentication:** Required (Bearer token)
+
+### Request Body
+
+<ParamField body="token" type="string" required>
+  The Expo push token for the device (e.g., `ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]`).
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="message" type="string">
+  A confirmation message. Value: `"Token registrado."`
+</ResponseField>
+
+```bash
+curl -X POST http://localhost:8000/api/push-token \
+  -H "Authorization: Bearer {your-token}" \
+  -H "Content-Type: application/json" \
+  -d '{"token": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"}'
+```
+
+---
+
+## GET /api/notifications
+
+Returns all in-app notifications for the authenticated user, sorted by most recent first.
+
+**Authentication:** Required (Bearer token)
+
+### Response Fields
+
+Returns a JSON array of notification objects.
+
+<ResponseField name="id" type="integer">
+  Unique identifier of the notification.
+</ResponseField>
+
+<ResponseField name="user_id" type="integer">
+  ID of the user the notification belongs to.
+</ResponseField>
+
+<ResponseField name="notifiable_id" type="integer | null">
+  ID of the related resource (e.g., an event or place), or `null` if the notification has no linked resource.
+</ResponseField>
+
+<ResponseField name="notifiable_type" type="string | null">
+  Morph type of the related resource (e.g., `App\Models\Event`), or `null`.
+</ResponseField>
+
+<ResponseField name="title" type="string">
+  Short notification title displayed in the app.
+</ResponseField>
+
+<ResponseField name="message" type="string | null">
+  Body text of the notification, or `null` if no message was set.
+</ResponseField>
+
+<ResponseField name="is_read" type="boolean">
+  `true` if the notification has been marked as read, `false` otherwise.
+</ResponseField>
+
+<ResponseField name="created_at" type="string (ISO 8601)">
+  Timestamp when the notification was created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string (ISO 8601)">
+  Timestamp when the notification was last updated.
+</ResponseField>
+
+```bash
+curl http://localhost:8000/api/notifications \
+  -H "Authorization: Bearer {your-token}"
+```
+
+---
+
+## PATCH /api/notifications/{notification}/read
+
+Marks a single notification as read by setting `is_read` to `true`. Returns HTTP 403 if the notification belongs to a different user.
+
+**Authentication:** Required (Bearer token)
+
+### Path Parameters
+
+<ParamField path="notification" type="integer" required>
+  The ID of the notification to mark as read.
+</ParamField>
+
+### Response Fields
+
+Returns the updated notification object.
+
+<ResponseField name="id" type="integer">
+  Unique identifier of the notification.
+</ResponseField>
+
+<ResponseField name="user_id" type="integer">
+  ID of the owning user.
+</ResponseField>
+
+<ResponseField name="notifiable_id" type="integer | null">
+  ID of the related resource, or `null`.
+</ResponseField>
+
+<ResponseField name="notifiable_type" type="string | null">
+  Morph type of the related resource, or `null`.
+</ResponseField>
+
+<ResponseField name="title" type="string">
+  Short notification title.
+</ResponseField>
+
+<ResponseField name="message" type="string | null">
+  Body text of the notification, or `null`.
+</ResponseField>
+
+<ResponseField name="is_read" type="boolean">
+  Always `true` after a successful call to this endpoint.
+</ResponseField>
+
+<ResponseField name="created_at" type="string (ISO 8601)">
+  Timestamp when the notification was created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string (ISO 8601)">
+  Timestamp when the notification was last updated (will reflect the time of this request).
+</ResponseField>
+
+<Warning>
+  Returns HTTP 403 with `{"message": "No autorizado."}` if the notification belongs to a different user than the one making the request.
+</Warning>
+
+```bash
+curl -X PATCH http://localhost:8000/api/notifications/18/read \
+  -H "Authorization: Bearer {your-token}"
+```
+
+---
+
+## PATCH /api/notifications/read-all
+
+Marks every unread notification belonging to the authenticated user as read in a single bulk operation.
+
+**Authentication:** Required (Bearer token)
+
+<Note>
+  Only notifications where `is_read` is `false` are updated — already-read notifications are left untouched.
+</Note>
+
+### Response Fields
+
+<ResponseField name="message" type="string">
+  A confirmation message. Value: `"Todas las notificaciones marcadas como leídas."`
+</ResponseField>
+
+```bash
+curl -X PATCH http://localhost:8000/api/notifications/read-all \
+  -H "Authorization: Bearer {your-token}"
+```

@@ -1,0 +1,268 @@
+---
+title: "Events API Endpoints: List, Retrieve & Register"
+sidebarTitle: "Events"
+description: "REST endpoints for tourist events: list with city and upcoming filters, retrieve event details with registration count, and manage attendance."
+---
+
+## GET /api/events
+
+Returns a paginated list of all events, sorted by date ascending. Results can be filtered by city or restricted to upcoming events only. No authentication is required.
+
+**Authentication:** None
+
+### Query Parameters
+
+<ParamField query="city_id" type="integer">
+  Filter events to only those belonging to the specified city. Must be a valid city ID.
+</ParamField>
+
+<ParamField query="upcoming" type="boolean">
+  When `true`, returns only events whose date is in the future (i.e., `date > now`).
+</ParamField>
+
+### Response Fields
+
+Returns a JSON array of event objects.
+
+<ResponseField name="id" type="integer">
+  Unique identifier of the event.
+</ResponseField>
+
+<ResponseField name="city_id" type="integer">
+  ID of the city the event belongs to.
+</ResponseField>
+
+<ResponseField name="place_id" type="integer | null">
+  ID of the associated place, or `null` if not tied to a specific place.
+</ResponseField>
+
+<ResponseField name="title" type="string">
+  Display title of the event.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Full description of the event.
+</ResponseField>
+
+<ResponseField name="date" type="string (ISO 8601)">
+  Date and time of the event.
+</ResponseField>
+
+<ResponseField name="images" type="array">
+  Array of image objects associated with the event.
+
+  <Expandable title="image object">
+    <ResponseField name="id" type="integer">
+      Unique identifier of the image.
+    </ResponseField>
+    <ResponseField name="url" type="string">
+      Public URL of the image.
+    </ResponseField>
+    <ResponseField name="imageable_id" type="integer">
+      ID of the parent resource.
+    </ResponseField>
+    <ResponseField name="imageable_type" type="string">
+      Morph type of the parent resource (e.g., `App\Models\Event`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="city" type="object">
+  The city the event is held in.
+
+  <Expandable title="city object">
+    <ResponseField name="id" type="integer">Unique identifier of the city.</ResponseField>
+    <ResponseField name="name" type="string">Name of the city.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="place" type="object | null">
+  The place where the event is hosted, or `null` if not linked to a specific place.
+
+  <Expandable title="place object">
+    <ResponseField name="id" type="integer">Unique identifier of the place.</ResponseField>
+    <ResponseField name="name" type="string">Name of the place.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="created_at" type="string (ISO 8601)">
+  Timestamp when the event record was created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string (ISO 8601)">
+  Timestamp when the event record was last updated.
+</ResponseField>
+
+```bash
+curl http://localhost:8000/api/events \
+  -G \
+  --data-urlencode "city_id=3" \
+  --data-urlencode "upcoming=true"
+```
+
+---
+
+## GET /api/events/{event}
+
+Returns the full detail for a single event, including its images, city, place, reviews (each with the reviewing user), total registration count, and whether the currently authenticated user is registered.
+
+**Authentication:** None required. Optionally include a Bearer token — when provided, `is_registered` reflects the current user's registration status. When absent, `is_registered` is always `false`.
+
+### Path Parameters
+
+<ParamField path="event" type="integer" required>
+  The ID of the event to retrieve.
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="id" type="integer">
+  Unique identifier of the event.
+</ResponseField>
+
+<ResponseField name="city_id" type="integer">
+  ID of the city the event belongs to.
+</ResponseField>
+
+<ResponseField name="place_id" type="integer | null">
+  ID of the associated place, or `null`.
+</ResponseField>
+
+<ResponseField name="title" type="string">
+  Display title of the event.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Full description of the event.
+</ResponseField>
+
+<ResponseField name="date" type="string (ISO 8601)">
+  Date and time of the event.
+</ResponseField>
+
+<ResponseField name="registrations_count" type="integer">
+  Total number of users currently registered for this event.
+</ResponseField>
+
+<ResponseField name="is_registered" type="boolean">
+  `true` if the authenticated user is registered for this event; `false` if they are not registered or no token was provided.
+</ResponseField>
+
+<ResponseField name="images" type="array">
+  Array of image objects. See [GET /api/events](#get-apievents) for the image object shape.
+</ResponseField>
+
+<ResponseField name="city" type="object">
+  The city the event is held in. See [GET /api/events](#get-apievents) for shape.
+</ResponseField>
+
+<ResponseField name="place" type="object | null">
+  The place where the event is hosted, or `null`.
+</ResponseField>
+
+<ResponseField name="reviews" type="array">
+  Array of review objects left on this event.
+
+  <Expandable title="review object">
+    <ResponseField name="id" type="integer">Unique identifier of the review.</ResponseField>
+    <ResponseField name="user_id" type="integer">ID of the user who wrote the review.</ResponseField>
+    <ResponseField name="reviewable_id" type="integer">ID of the reviewed item (the event ID).</ResponseField>
+    <ResponseField name="reviewable_type" type="string">Morph type string, e.g. `event`.</ResponseField>
+    <ResponseField name="rating" type="integer">Star rating from 1 to 5.</ResponseField>
+    <ResponseField name="comment" type="string | null">Optional review comment.</ResponseField>
+    <ResponseField name="user" type="object">
+      The user who authored the review.
+      <Expandable title="user object">
+        <ResponseField name="id" type="integer">User ID.</ResponseField>
+        <ResponseField name="name" type="string">Display name of the user.</ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="created_at" type="string (ISO 8601)">
+  Timestamp when the event record was created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string (ISO 8601)">
+  Timestamp when the event record was last updated.
+</ResponseField>
+
+```bash
+# Unauthenticated — is_registered will always be false
+curl http://localhost:8000/api/events/12
+
+# Authenticated — is_registered reflects the token owner's status
+curl http://localhost:8000/api/events/12 \
+  -H "Authorization: Bearer {your-token}"
+```
+
+---
+
+## POST /api/events/{event}/register
+
+Registers the authenticated user for the specified event. The operation is idempotent — if the user is already registered, the existing registration is returned without creating a duplicate. Returns HTTP 201 on both a new registration and an existing one.
+
+**Authentication:** Required (Bearer token)
+
+### Path Parameters
+
+<ParamField path="event" type="integer" required>
+  The ID of the event to register for.
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="id" type="integer">
+  Unique identifier of the registration record.
+</ResponseField>
+
+<ResponseField name="user_id" type="integer">
+  ID of the registered user.
+</ResponseField>
+
+<ResponseField name="event_id" type="integer">
+  ID of the event that was registered for.
+</ResponseField>
+
+<ResponseField name="event" type="object">
+  The full event object for the registration. Includes `id`, `title`, `description`, `date`, `city_id`, `place_id`, `created_at`, and `updated_at`.
+</ResponseField>
+
+<ResponseField name="created_at" type="string (ISO 8601)">
+  Timestamp when the registration was created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string (ISO 8601)">
+  Timestamp when the registration was last updated.
+</ResponseField>
+
+```bash
+curl -X POST http://localhost:8000/api/events/12/register \
+  -H "Authorization: Bearer {your-token}"
+```
+
+---
+
+## DELETE /api/events/{event}/register
+
+Cancels the authenticated user's registration for the specified event. If no registration exists, the request still returns a success response.
+
+**Authentication:** Required (Bearer token)
+
+### Path Parameters
+
+<ParamField path="event" type="integer" required>
+  The ID of the event whose registration should be cancelled.
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="message" type="string">
+  A confirmation message. Value: `"Registro cancelado."`
+</ResponseField>
+
+```bash
+curl -X DELETE http://localhost:8000/api/events/12/register \
+  -H "Authorization: Bearer {your-token}"
+```

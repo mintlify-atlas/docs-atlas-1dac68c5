@@ -1,0 +1,275 @@
+---
+title: "Discover and Register for Tourist Events"
+sidebarTitle: "Events"
+description: "Browse tourist events by city or filter upcoming events. Register or cancel attendance. View registration counts and your registration status."
+---
+
+## Overview
+
+Events are time-bound activities that belong to a **city** and optionally to a specific **place** within that city. Examples include festivals, guided tours, and cultural exhibitions. Authenticated users can register for events and track their registrations.
+
+<CardGroup cols={2}>
+  <Card title="Browse & filter" icon="magnifying-glass">
+    List events by city or filter to only upcoming ones using query parameters.
+  </Card>
+  <Card title="Registration" icon="calendar-check">
+    Register for and cancel attendance at events. Duplicate registrations are safe — `firstOrCreate` is used.
+  </Card>
+  <Card title="My registrations" icon="list-check">
+    Retrieve all events a user has registered for, sorted by event date ascending.
+  </Card>
+  <Card title="Reviews & ratings" icon="star">
+    Events support the same review system as places — see the [Reviews](/features/reviews) page.
+  </Card>
+</CardGroup>
+
+---
+
+## Endpoints
+
+### GET /api/events
+
+Returns a list of events ordered by `date` ascending. Both query parameters are optional and can be combined.
+
+**Query parameters**
+
+<ParamField query="city_id" type="integer">
+  Filter events to a specific city. Pass the numeric city ID (e.g. `city_id=1`).
+</ParamField>
+
+<ParamField query="upcoming" type="boolean">
+  When `true`, only events whose `date` is in the future (after `now()`) are returned. Accepts `true`, `1`, `"true"`, `"1"`, `"on"`, or `"yes"`.
+</ParamField>
+
+Each event in the response includes its `images`, `city`, and `place` (nullable).
+
+<CodeGroup>
+```bash All events
+curl -s "http://localhost:8000/api/events" \
+  -H "Accept: application/json"
+```
+
+```bash Upcoming events only
+curl -s "http://localhost:8000/api/events?upcoming=true" \
+  -H "Accept: application/json"
+```
+
+```bash Events in a specific city
+curl -s "http://localhost:8000/api/events?city_id=1" \
+  -H "Accept: application/json"
+```
+
+```bash Upcoming events in a city
+curl -s "http://localhost:8000/api/events?city_id=1&upcoming=true" \
+  -H "Accept: application/json"
+```
+</CodeGroup>
+
+```json Response (200)
+[
+  {
+    "id": 7,
+    "city_id": 1,
+    "place_id": 10,
+    "title": "Visita nocturna a la Sagrada Família",
+    "description": "Una experiencia única para ver la basílica iluminada de noche.",
+    "date": "2025-08-20T21:00:00.000000Z",
+    "created_at": "2025-05-01T08:00:00.000000Z",
+    "updated_at": "2025-05-01T08:00:00.000000Z",
+    "images": [
+      { "id": 31, "url": "https://example.com/storage/events/nocturna.jpg" }
+    ],
+    "city": { "id": 1, "name": "Barcelona" },
+    "place": { "id": 10, "name": "Sagrada Família" }
+  }
+]
+```
+
+---
+
+### GET /api/events/{event}
+
+Returns a single event with full detail. This endpoint works for both authenticated and unauthenticated users, but the `is_registered` field is resolved differently depending on authentication state.
+
+**Response fields**
+
+<ResponseField name="images" type="array">
+  All images associated with the event via the polymorphic `imageable` relationship.
+</ResponseField>
+
+<ResponseField name="city" type="object">
+  The city the event is held in.
+</ResponseField>
+
+<ResponseField name="place" type="object | null">
+  The specific place the event is held at. `null` if the event is not tied to a specific place.
+</ResponseField>
+
+<ResponseField name="reviews" type="array">
+  All reviews for this event, each including the `user` who wrote it.
+</ResponseField>
+
+<ResponseField name="registrations_count" type="integer">
+  Total number of users who have registered for this event.
+</ResponseField>
+
+<ResponseField name="is_registered" type="boolean">
+  Whether the currently authenticated user has registered for this event. Always `false` for unauthenticated requests.
+</ResponseField>
+
+<Note>
+  `is_registered` uses the `auth:sanctum` guard in **optional mode** — the endpoint is publicly accessible, but if a valid `Authorization: Bearer` token is present the field reflects the user's actual registration status. Unauthenticated requests always receive `is_registered: false`.
+</Note>
+
+<CodeGroup>
+```bash Without auth
+curl -s http://localhost:8000/api/events/7 \
+  -H "Accept: application/json"
+```
+
+```bash With auth
+curl -s http://localhost:8000/api/events/7 \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321"
+```
+
+```json Response (200)
+{
+  "id": 7,
+  "city_id": 1,
+  "place_id": 10,
+  "title": "Visita nocturna a la Sagrada Família",
+  "description": "Una experiencia única para ver la basílica iluminada de noche.",
+  "date": "2025-08-20T21:00:00.000000Z",
+  "registrations_count": 38,
+  "is_registered": true,
+  "images": [
+    { "id": 31, "url": "https://example.com/storage/events/nocturna.jpg" }
+  ],
+  "city": { "id": 1, "name": "Barcelona" },
+  "place": { "id": 10, "name": "Sagrada Família" },
+  "reviews": [
+    {
+      "id": 5,
+      "rating": 5,
+      "comment": "Una experiencia increíble.",
+      "user": { "id": 42, "name": "María García" }
+    }
+  ]
+}
+```
+</CodeGroup>
+
+---
+
+### POST /api/events/{event}/register
+
+Register the authenticated user for an event. Uses `firstOrCreate` — calling this endpoint on an already-registered event is idempotent and will not create a duplicate record.
+
+Requires authentication.
+
+<CodeGroup>
+```bash cURL
+curl -s -X POST http://localhost:8000/api/events/7/register \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321"
+```
+
+```json Response (201)
+{
+  "id": 104,
+  "user_id": 42,
+  "event_id": 7,
+  "created_at": "2025-06-15T09:30:00.000000Z",
+  "updated_at": "2025-06-15T09:30:00.000000Z",
+  "event": {
+    "id": 7,
+    "title": "Visita nocturna a la Sagrada Família",
+    "date": "2025-08-20T21:00:00.000000Z",
+    "city_id": 1,
+    "place_id": 10
+  }
+}
+```
+</CodeGroup>
+
+---
+
+### DELETE /api/events/{event}/register
+
+Cancel the authenticated user's registration for an event. If the user was not registered, the response is still `200` with the cancellation message.
+
+Requires authentication.
+
+<CodeGroup>
+```bash cURL
+curl -s -X DELETE http://localhost:8000/api/events/7/register \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321"
+```
+
+```json Response (200)
+{
+  "message": "Registro cancelado."
+}
+```
+</CodeGroup>
+
+---
+
+### GET /api/my/registrations
+
+Returns all event registrations belonging to the authenticated user, sorted by event `date` ascending. Each registration includes the full event object with its city, place, and images.
+
+Requires authentication.
+
+<CodeGroup>
+```bash cURL
+curl -s http://localhost:8000/api/my/registrations \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321"
+```
+
+```json Response (200)
+[
+  {
+    "id": 104,
+    "user_id": 42,
+    "event_id": 7,
+    "created_at": "2025-06-15T09:30:00.000000Z",
+    "event": {
+      "id": 7,
+      "title": "Visita nocturna a la Sagrada Família",
+      "date": "2025-08-20T21:00:00.000000Z",
+      "city": { "id": 1, "name": "Barcelona" },
+      "place": { "id": 10, "name": "Sagrada Família" },
+      "images": [
+        { "id": 31, "url": "https://example.com/storage/events/nocturna.jpg" }
+      ]
+    }
+  }
+]
+```
+</CodeGroup>
+
+---
+
+## Event registration flow
+
+<Steps>
+  <Step title="Browse events">
+    Call `GET /api/events?upcoming=true` (or filter by `city_id`) to display a list of upcoming events.
+  </Step>
+  <Step title="View event detail">
+    Call `GET /api/events/{event}` with the user's token. The `is_registered` field indicates whether the user is already attending.
+  </Step>
+  <Step title="Register">
+    If `is_registered` is `false`, call `POST /api/events/{event}/register`. The response includes the registration record with the event nested.
+  </Step>
+  <Step title="Cancel">
+    If the user wants to cancel, call `DELETE /api/events/{event}/register`.
+  </Step>
+  <Step title="View my schedule">
+    Call `GET /api/my/registrations` to show the user a date-sorted list of all events they have signed up for.
+  </Step>
+</Steps>

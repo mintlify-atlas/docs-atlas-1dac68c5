@@ -1,0 +1,151 @@
+---
+title: "Run the Tourify Mobile App with Expo"
+sidebarTitle: "Frontend Setup"
+description: "Install and launch the Tourify Expo app on iOS, Android, or web. Configure the API base URL and start exploring cities and events."
+---
+
+The Tourify frontend is a **React Native** app built with **Expo 54**, targeting iOS, Android, and web browsers from a single codebase. It communicates with the Laravel backend exclusively via HTTP, attaching a **Sanctum bearer token** to every authenticated request. Tokens are persisted between sessions using **Expo SecureStore** on native platforms and `localStorage` on web.
+
+<Note>
+  Before starting, make sure you have:
+  - **Node.js 18 or higher** — check with `node --version`
+  - **Expo CLI** — install globally with `npm install -g expo-cli` if you don't have it
+  - **A running Tourify backend** — follow the [Backend Setup](./quickstart-backend) guide first, then note the URL shown by `php artisan serve` (default: `http://localhost:8000`)
+</Note>
+
+## Setup steps
+
+<Steps>
+  <Step title="Navigate to the frontend directory">
+    From the repository root, change into the `frontend` folder.
+
+    ```bash
+    cd tourify/frontend
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Install all JavaScript packages declared in `package.json`, including Expo, React Navigation, and Expo SecureStore.
+
+    ```bash
+    npm install
+    ```
+  </Step>
+
+  <Step title="Configure the API base URL">
+    The app derives every API request from the `API_URL` constant defined at the top of `services/post.js`. Open the file and update the value to match your running backend:
+
+    ```js
+    // frontend/services/post.js
+    const API_URL = "http://localhost:8000/api";
+    ```
+
+    If you are testing on a **physical device** (via Expo Go), replace `localhost` with your machine's local IP address — for example `http://192.168.1.42:8000/api` — because the device cannot reach `localhost` on your development machine.
+
+    All HTTP requests in the app flow through the helpers exported by this file (`get`, `post`, `patch`, `del`). Each call automatically attaches the stored bearer token as an `Authorization` header when the user is logged in:
+
+    ```js
+    async function getAuthHeaders() {
+      const token = await storage.getItem("auth_token");
+      return {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      };
+    }
+    ```
+  </Step>
+
+  <Step title="Start the Expo development server">
+    Launch the Metro bundler and Expo development server.
+
+    ```bash
+    npm start
+    ```
+
+    The terminal will display a QR code along with keyboard shortcuts for opening the app on a connected simulator or device.
+  </Step>
+
+  <Step title="Open the app on a device or simulator">
+    Choose the platform you want to run on:
+
+    - **Physical device** — install [Expo Go](https://expo.dev/go) from the App Store or Google Play, then scan the QR code shown in the terminal.
+    - **iOS Simulator** — press `i` in the Metro terminal, or run `npm run ios`.
+    - **Android Emulator** — press `a` in the Metro terminal, or run `npm run android`.
+    - **Web browser** — press `w` in the Metro terminal, or run `npm run web`.
+  </Step>
+</Steps>
+
+<Tip>
+  **Expo Go** is the fastest way to test on a real device without building a native binary. Install it once, scan the QR code, and your changes appear live over the network every time you save a file.
+</Tip>
+
+## Run commands
+
+All platform targets are available as `npm` scripts defined in `package.json`:
+
+<CodeGroup>
+
+```bash Start (interactive)
+# Opens the Metro bundler with an interactive menu.
+# Press i, a, or w to choose iOS, Android, or web.
+npm start
+```
+
+```bash Android
+# Starts Metro and automatically opens an Android emulator
+# (or a connected device if one is detected).
+npm run android
+```
+
+```bash iOS
+# Starts Metro and automatically opens the iOS Simulator.
+# Requires Xcode on macOS.
+npm run ios
+```
+
+```bash Web
+# Starts Metro and opens the app in your default browser
+# using react-native-web.
+npm run web
+```
+
+</CodeGroup>
+
+---
+
+## App navigation structure
+
+Tourify uses **React Navigation** with a two-level structure: a native stack wrapping a set of bottom tabs for the main app, and a separate stack for the unauthenticated flows.
+
+### Bottom tabs (authenticated)
+
+Once a user is logged in they land on the tab bar with four destinations:
+
+| Tab | Screen | Description |
+|-----|--------|-------------|
+| **Home** (`Inicio`) | `HomeScreen` | Featured places, categories, and promotions. Supports text search and category filtering. |
+| **Explore** (`Explorar`) | `ExploreScreen` | Browse all cities and upcoming events in a card layout. |
+| **Favorites** (`Favoritos`) | `FavoritesScreen` | All places and events the user has saved. Powered by the `GET /api/favorites` endpoint. |
+| **Profile** (`Perfil`) | `ProfileScreen` | Account details, access to registrations, notifications, and logout. |
+
+### Stack screens (authenticated)
+
+Tapping on a card in any tab pushes one of the following detail screens onto the native stack:
+
+| Screen name | Route trigger | Description |
+|-------------|---------------|-------------|
+| `CityDetail` | Tap a city card | Full city overview with its places and events. |
+| `PlaceDetail` | Tap a place card | Place details, photo, stats, and user reviews. |
+| `EventDetail` | Tap an event card | Event information, registration, and reviews. |
+| `CategoryDetail` | Tap a category chip | All places belonging to a specific category. |
+| `Notifications` | Notification bell in Profile | Paginated in-app notifications with mark-as-read. |
+| `MyRegistrations` | "Mis eventos" in Profile | List of events the authenticated user has registered for. |
+
+### Auth stack (unauthenticated)
+
+Users who are not logged in are routed to:
+
+- **Login** — email and password form with Sanctum token storage
+- **Register** — account creation
+- **ForgotPassword** — password recovery via email

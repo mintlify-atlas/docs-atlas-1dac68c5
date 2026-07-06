@@ -1,0 +1,108 @@
+---
+title: "Tourify Admin Panel: Manage Content and Users"
+sidebarTitle: "Overview"
+description: "The Tourify admin panel is a web-based Blade UI at /admin for managing cities, places, events, categories, users, reviews, and push notifications."
+---
+
+## What Is the Admin Panel?
+
+The Tourify admin panel is a **server-rendered web interface** built with Laravel Blade templates. It is the central control surface for managing all content that appears in the Tourify mobile app — cities, places, events, categories, users, reviews, and push notifications.
+
+The panel is accessible at `/admin`. Navigating to `/` or `/admin` without an active session automatically redirects you to `/admin/login`.
+
+<Warning>
+  The admin panel uses **session-based authentication** — entirely separate from the mobile app's API authentication. The mobile app authenticates via Laravel Sanctum tokens through `/api/*` endpoints. Logging into the admin panel does **not** issue an API token, and API tokens cannot be used to access the admin panel.
+</Warning>
+
+## Access Control
+
+All protected admin routes are guarded by two middleware layers applied together:
+
+```php
+Route::prefix('admin')->middleware(['web', 'auth', 'is_admin'])
+```
+
+| Middleware | What it does |
+|---|---|
+| `web` | Enables session state, cookies, and CSRF protection |
+| `auth` | Requires an authenticated Laravel session |
+| `is_admin` | Checks that the authenticated user has `role_id === 1` |
+
+The `IsAdmin` middleware rejects any request where the user is not authenticated or does not hold `role_id = 1`, redirecting them back to `/admin/login`:
+
+```php
+// app/Http/Middleware/IsAdmin.php
+if (!auth()->check() || auth()->user()->role_id !== 1) {
+    return redirect()->route('admin.login');
+}
+```
+
+Only accounts with `role_id = 1` can log in. If you successfully authenticate but your account has a different `role_id`, the login controller will immediately sign you back out and return an error.
+
+## Logging In
+
+<Steps>
+  <Step title="Navigate to the login page">
+    Open your browser and go to `/admin/login`.
+  </Step>
+  <Step title="Enter your admin credentials">
+    Provide the **email address** and **password** of an account with `role_id = 1`. Regular user accounts (role_id = 2) cannot access the admin panel.
+  </Step>
+  <Step title="Access the dashboard">
+    On successful authentication, you are redirected to `/admin/dashboard`. If you are already authenticated when you visit `/admin/login`, you are forwarded directly to the dashboard.
+  </Step>
+</Steps>
+
+To log out, use the **Logout** button in the panel — this invalidates your session and regenerates the CSRF token.
+
+## Dashboard
+
+After logging in, the dashboard at `/admin/dashboard` provides a high-level snapshot of the entire platform.
+
+### Platform-wide Statistics
+
+The dashboard displays live counts for each core entity:
+
+| Stat | Description |
+|---|---|
+| **Cities** | Total number of cities in the database |
+| **Categories** | Total number of place categories |
+| **Places** | Total number of tourist places |
+| **Events** | Total number of events (all dates) |
+| **Registrations** | Total event registrations across all events |
+| **Users** | Total registered user accounts |
+| **Reviews** | Total reviews submitted by users |
+
+### Activity Panels
+
+In addition to the headline counters, the dashboard surfaces three live activity feeds:
+
+- **Recent Places** — the last 5 places added, each shown with its associated city
+- **Upcoming Events** — the next 5 events whose `date >= now()`, ordered by date ascending
+- **Recent Reviews** — the last 5 reviews submitted, each shown with the reviewer and the reviewed entity
+
+## Main Sections
+
+<CardGroup cols={2}>
+  <Card title="Cities" icon="city" href="/admin/managing-content">
+    Create and manage the cities that serve as top-level containers for places and events.
+  </Card>
+  <Card title="Places" icon="map-pin" href="/admin/managing-content">
+    Add tourist attractions, landmarks, and points of interest, linked to a city and category.
+  </Card>
+  <Card title="Events" icon="calendar" href="/admin/managing-content">
+    Schedule events tied to a city and optional place, complete with date and imagery.
+  </Card>
+  <Card title="Categories" icon="tag" href="/admin/managing-content">
+    Define categories (e.g. Museums, Parks, Restaurants) used to classify places.
+  </Card>
+  <Card title="Users" icon="users" href="/admin/users-and-roles">
+    View all registered accounts, toggle admin roles, and delete accounts.
+  </Card>
+  <Card title="Reviews" icon="star" href="/admin/managing-content">
+    Moderate user-submitted reviews — view all reviews and delete inappropriate ones.
+  </Card>
+  <Card title="Notifications" icon="bell" href="/admin/managing-content">
+    Broadcast push notifications to all app users via the Expo Push Service.
+  </Card>
+</CardGroup>

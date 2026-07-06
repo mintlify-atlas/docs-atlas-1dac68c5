@@ -1,0 +1,155 @@
+---
+title: "Reviews API Endpoints: Rate Places and Events"
+sidebarTitle: "Reviews"
+description: "Submit or update a 1–5 star review with an optional comment on a place or event. One review per user per item, updated on repeat submission."
+---
+
+<Note>
+  Average ratings computed from reviews are returned on the place and event list and detail endpoints — you do not need to calculate them client-side.
+</Note>
+
+## POST /api/places/{place}/reviews
+
+Submits a star rating and optional comment for a place. Because the endpoint uses `updateOrCreate`, submitting a second review for the same place simply updates the existing record rather than creating a duplicate. Returns HTTP 201 for both new and updated reviews.
+
+**Authentication:** Required (Bearer token)
+
+### Path Parameters
+
+<ParamField path="place" type="integer" required>
+  The ID of the place being reviewed.
+</ParamField>
+
+### Request Body
+
+<ParamField body="rating" type="integer" required>
+  Star rating for the place. Must be an integer between `1` and `5` (inclusive).
+</ParamField>
+
+<ParamField body="comment" type="string">
+  Optional written review. Maximum 1000 characters.
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="id" type="integer">
+  Unique identifier of the review record.
+</ResponseField>
+
+<ResponseField name="user_id" type="integer">
+  ID of the user who submitted the review.
+</ResponseField>
+
+<ResponseField name="reviewable_id" type="integer">
+  ID of the reviewed item (the place ID).
+</ResponseField>
+
+<ResponseField name="reviewable_type" type="string">
+  Morph type string for the reviewed item. Value: `place`.
+</ResponseField>
+
+<ResponseField name="rating" type="integer">
+  The submitted star rating (1–5).
+</ResponseField>
+
+<ResponseField name="comment" type="string | null">
+  The submitted comment, or `null` if none was provided.
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  The user who authored the review.
+
+  <Expandable title="user object">
+    <ResponseField name="id" type="integer">User ID.</ResponseField>
+    <ResponseField name="name" type="string">Display name of the user.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="created_at" type="string (ISO 8601)">
+  Timestamp when the review was first created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string (ISO 8601)">
+  Timestamp when the review was last updated. Will differ from `created_at` on repeat submissions.
+</ResponseField>
+
+```bash
+curl -X POST http://localhost:8000/api/places/5/reviews \
+  -H "Authorization: Bearer {your-token}" \
+  -H "Content-Type: application/json" \
+  -d '{"rating": 4, "comment": "Beautiful spot with great views."}'
+```
+
+---
+
+## POST /api/events/{event}/reviews
+
+Submits a star rating and optional comment for an event. Like the place review endpoint, repeat submissions update the existing review rather than creating a new one. Returns HTTP 201 for both new and updated reviews.
+
+**Authentication:** Required (Bearer token)
+
+### Path Parameters
+
+<ParamField path="event" type="integer" required>
+  The ID of the event being reviewed.
+</ParamField>
+
+### Request Body
+
+<ParamField body="rating" type="integer" required>
+  Star rating for the event. Must be an integer between `1` and `5` (inclusive).
+</ParamField>
+
+<ParamField body="comment" type="string">
+  Optional written review. Maximum 1000 characters.
+</ParamField>
+
+### Response Fields
+
+<ResponseField name="id" type="integer">
+  Unique identifier of the review record.
+</ResponseField>
+
+<ResponseField name="user_id" type="integer">
+  ID of the user who submitted the review.
+</ResponseField>
+
+<ResponseField name="reviewable_id" type="integer">
+  ID of the reviewed item (the event ID).
+</ResponseField>
+
+<ResponseField name="reviewable_type" type="string">
+  Morph type string for the reviewed item. Value: `event`.
+</ResponseField>
+
+<ResponseField name="rating" type="integer">
+  The submitted star rating (1–5).
+</ResponseField>
+
+<ResponseField name="comment" type="string | null">
+  The submitted comment, or `null` if none was provided.
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  The user who authored the review.
+
+  <Expandable title="user object">
+    <ResponseField name="id" type="integer">User ID.</ResponseField>
+    <ResponseField name="name" type="string">Display name of the user.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="created_at" type="string (ISO 8601)">
+  Timestamp when the review was first created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string (ISO 8601)">
+  Timestamp when the review was last updated.
+</ResponseField>
+
+```bash
+curl -X POST http://localhost:8000/api/events/12/reviews \
+  -H "Authorization: Bearer {your-token}" \
+  -H "Content-Type: application/json" \
+  -d '{"rating": 5, "comment": "One of the best local festivals I have attended."}'
+```

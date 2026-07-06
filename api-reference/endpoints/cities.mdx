@@ -1,0 +1,274 @@
+---
+title: "Cities API Endpoints: List and Retrieve Cities"
+sidebarTitle: "Cities"
+description: "REST endpoints to list all cities and retrieve a single city with its places and events. No authentication required."
+---
+
+Cities are the top-level geographical grouping in Tourify. Each city can contain many places and events, and can have one or more images attached via a polymorphic `images` relation. All city endpoints are publicly accessible — no authentication token is required.
+
+---
+
+## List Cities
+
+<Badge variant="default">GET</Badge> `/api/cities`
+
+Returns an alphabetically sorted array of all cities. Each city includes its associated images.
+
+**Authentication:** Not required.
+
+### Response — `200 OK`
+
+Returns a JSON array. Each element has the following shape:
+
+<ResponseField name="[].id" type="integer">
+  Auto-incremented city ID.
+</ResponseField>
+
+<ResponseField name="[].name" type="string">
+  The city's name.
+</ResponseField>
+
+<ResponseField name="[].description" type="string | null">
+  An optional long-form description of the city.
+</ResponseField>
+
+<ResponseField name="[].country" type="string">
+  The country where the city is located.
+</ResponseField>
+
+<ResponseField name="[].images" type="array">
+  Polymorphic images attached to this city via the `imageable` morph relation.
+
+  <Expandable title="image fields">
+    <ResponseField name="[].images[].id" type="integer">
+      Image record ID.
+    </ResponseField>
+    <ResponseField name="[].images[].url" type="string">
+      Publicly accessible URL of the image.
+    </ResponseField>
+    <ResponseField name="[].images[].imageable_type" type="string">
+      Morph type. Value: `"App\\Models\\City"`.
+    </ResponseField>
+    <ResponseField name="[].images[].imageable_id" type="integer">
+      ID of the owning city.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="[].created_at" type="string">
+  ISO 8601 creation timestamp.
+</ResponseField>
+
+<ResponseField name="[].updated_at" type="string">
+  ISO 8601 last-update timestamp.
+</ResponseField>
+
+```bash Example request
+curl -X GET http://localhost:8000/api/cities \
+  -H "Accept: application/json"
+```
+
+```json Example response (200)
+[
+  {
+    "id": 1,
+    "name": "Barcelona",
+    "description": "A vibrant city on the northeastern coast of Spain, known for its architecture and culture.",
+    "country": "Spain",
+    "images": [
+      {
+        "id": 10,
+        "url": "https://example.com/images/barcelona.jpg",
+        "imageable_type": "App\\Models\\City",
+        "imageable_id": 1,
+        "created_at": "2026-05-01T08:00:00.000000Z",
+        "updated_at": "2026-05-01T08:00:00.000000Z"
+      }
+    ],
+    "created_at": "2026-05-01T08:00:00.000000Z",
+    "updated_at": "2026-05-01T08:00:00.000000Z"
+  },
+  {
+    "id": 2,
+    "name": "Madrid",
+    "description": "The capital and largest city of Spain, home to world-class museums and a lively nightlife.",
+    "country": "Spain",
+    "images": [],
+    "created_at": "2026-05-01T08:00:00.000000Z",
+    "updated_at": "2026-05-01T08:00:00.000000Z"
+  }
+]
+```
+
+---
+
+## Get City
+
+<Badge variant="default">GET</Badge> `/api/cities/{city}`
+
+Returns a single city by ID with all related data eager-loaded: images, places (with their images, category, and reviews), and events (with their images and associated place). Each place in the response also includes a computed `average_rating` field.
+
+**Authentication:** Not required.
+
+### Path parameters
+
+<ParamField path="city" type="integer" required>
+  The ID of the city to retrieve.
+</ParamField>
+
+### Response — `200 OK`
+
+<ResponseField name="id" type="integer">
+  The city's ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The city's name.
+</ResponseField>
+
+<ResponseField name="description" type="string | null">
+  An optional long-form description of the city.
+</ResponseField>
+
+<ResponseField name="country" type="string">
+  The country where the city is located.
+</ResponseField>
+
+<ResponseField name="images" type="array">
+  Polymorphic images attached to this city.
+
+  <Expandable title="image fields">
+    <ResponseField name="images[].id" type="integer">Image record ID.</ResponseField>
+    <ResponseField name="images[].url" type="string">Publicly accessible image URL.</ResponseField>
+    <ResponseField name="images[].imageable_type" type="string">Morph type. Value: `"App\\Models\\City"`.</ResponseField>
+    <ResponseField name="images[].imageable_id" type="integer">ID of the owning city.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="places" type="array">
+  All places that belong to this city. Each place includes its images, category, reviews, and a computed average rating.
+
+  <Expandable title="place fields">
+    <ResponseField name="places[].id" type="integer">Place ID.</ResponseField>
+    <ResponseField name="places[].city_id" type="integer">FK to the parent city.</ResponseField>
+    <ResponseField name="places[].category_id" type="integer">FK to the place's category.</ResponseField>
+    <ResponseField name="places[].name" type="string">Place name.</ResponseField>
+    <ResponseField name="places[].description" type="string">Long-form place description.</ResponseField>
+    <ResponseField name="places[].address" type="string">Street address of the place.</ResponseField>
+    <ResponseField name="places[].latitude" type="number | null">Decimal latitude (precision: 10, scale: 7).</ResponseField>
+    <ResponseField name="places[].longitude" type="number | null">Decimal longitude (precision: 10, scale: 7).</ResponseField>
+    <ResponseField name="places[].average_rating" type="number | null">
+      Computed mean of all review ratings for this place, rounded to one decimal place. `null` if there are no reviews.
+    </ResponseField>
+    <ResponseField name="places[].images" type="array">Polymorphic images attached to the place.</ResponseField>
+    <ResponseField name="places[].category" type="object">The place's category (`id`, `name`, `description`).</ResponseField>
+    <ResponseField name="places[].reviews" type="array">All reviews submitted for this place.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="events" type="array">
+  All events associated with this city. Each event includes its images and the related place.
+
+  <Expandable title="event fields">
+    <ResponseField name="events[].id" type="integer">Event ID.</ResponseField>
+    <ResponseField name="events[].city_id" type="integer">FK to the parent city.</ResponseField>
+    <ResponseField name="events[].place_id" type="integer | null">FK to the associated place, if any.</ResponseField>
+    <ResponseField name="events[].name" type="string">Event name.</ResponseField>
+    <ResponseField name="events[].description" type="string">Event description.</ResponseField>
+    <ResponseField name="events[].images" type="array">Polymorphic images attached to the event.</ResponseField>
+    <ResponseField name="events[].place" type="object | null">The place where the event is held, if set.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 creation timestamp.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string">
+  ISO 8601 last-update timestamp.
+</ResponseField>
+
+<Note>
+  If no city with the given `{city}` ID exists, Laravel returns a `404 Not Found` response automatically via model binding.
+</Note>
+
+```bash Example request
+curl -X GET http://localhost:8000/api/cities/1 \
+  -H "Accept: application/json"
+```
+
+```json Example response (200)
+{
+  "id": 1,
+  "name": "Barcelona",
+  "description": "A vibrant city on the northeastern coast of Spain, known for its architecture and culture.",
+  "country": "Spain",
+  "images": [
+    {
+      "id": 10,
+      "url": "https://example.com/images/barcelona.jpg",
+      "imageable_type": "App\\Models\\City",
+      "imageable_id": 1,
+      "created_at": "2026-05-01T08:00:00.000000Z",
+      "updated_at": "2026-05-01T08:00:00.000000Z"
+    }
+  ],
+  "places": [
+    {
+      "id": 3,
+      "city_id": 1,
+      "category_id": 2,
+      "name": "Sagrada Família",
+      "description": "Antoni Gaudí's iconic unfinished basilica, a UNESCO World Heritage Site.",
+      "address": "Carrer de Mallorca, 401, 08013 Barcelona",
+      "latitude": 41.4036,
+      "longitude": 2.1744,
+      "average_rating": 4.8,
+      "images": [
+        {
+          "id": 21,
+          "url": "https://example.com/images/sagrada.jpg",
+          "imageable_type": "App\\Models\\Place",
+          "imageable_id": 3
+        }
+      ],
+      "category": {
+        "id": 2,
+        "name": "Monuments",
+        "description": "Historic monuments and landmarks."
+      },
+      "reviews": [
+        {
+          "id": 5,
+          "reviewable_type": "App\\Models\\Place",
+          "reviewable_id": 3,
+          "user_id": 42,
+          "rating": 5,
+          "comment": "Absolutely breathtaking.",
+          "created_at": "2026-05-10T14:22:00.000000Z"
+        }
+      ],
+      "created_at": "2026-05-01T08:00:00.000000Z",
+      "updated_at": "2026-05-01T08:00:00.000000Z"
+    }
+  ],
+  "events": [
+    {
+      "id": 7,
+      "city_id": 1,
+      "place_id": 3,
+      "name": "Gaudí Night Tour",
+      "description": "A guided evening tour of Gaudí's masterpieces.",
+      "images": [],
+      "place": {
+        "id": 3,
+        "name": "Sagrada Família"
+      },
+      "created_at": "2026-05-02T09:00:00.000000Z",
+      "updated_at": "2026-05-02T09:00:00.000000Z"
+    }
+  ],
+  "created_at": "2026-05-01T08:00:00.000000Z",
+  "updated_at": "2026-05-01T08:00:00.000000Z"
+}
+```

@@ -1,0 +1,184 @@
+---
+title: "Run the Tourify Laravel API Locally"
+sidebarTitle: "Backend Setup"
+description: "Step-by-step guide to install, configure, and run the Tourify Laravel 13 REST API on your local machine with MySQL."
+---
+
+The Tourify backend is a **Laravel 13 REST API** that serves JSON over HTTP and handles authentication via **Laravel Sanctum** bearer tokens. This page walks you through cloning the repository, configuring your `.env` file, running database migrations, and starting the local development server so the mobile app can connect to it.
+
+<Note>
+  The backend requires **PHP 8.3 or higher**. You can verify your version by running `php --version`. You will also need **Composer**, **MySQL**, and (optionally) **Node.js** if you want to use the concurrent dev script.
+</Note>
+
+## Setup steps
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the Tourify monorepo and navigate to the backend directory.
+
+    ```bash
+    git clone https://github.com/astrxnomo/tourify.git
+    cd tourify/backend
+    ```
+  </Step>
+
+  <Step title="Install PHP dependencies">
+    Use Composer to install all required packages, including Laravel Framework 13, Laravel Sanctum, and the development toolchain.
+
+    ```bash
+    composer install
+    ```
+  </Step>
+
+  <Step title="Configure environment variables">
+    Copy the example environment file and edit it to match your local setup.
+
+    ```bash
+    cp .env.example .env
+    ```
+
+    Open `.env` in your editor and update the values highlighted below. The most important ones are the **database credentials** and **APP_URL**.
+
+    ```ini
+    # Application
+    APP_NAME=Laravel
+    APP_ENV=local
+    APP_KEY=                        # Generated in the next step
+    APP_DEBUG=true
+    APP_URL=http://localhost:8000   # Must match the port used by `php artisan serve`
+
+    # Database — point these at your local MySQL instance
+    DB_CONNECTION=mysql
+    DB_HOST=127.0.0.1
+    DB_PORT=3306
+    DB_DATABASE=tourify
+    DB_USERNAME=root
+    DB_PASSWORD=
+
+    # File storage
+    FILESYSTEM_DISK=local
+
+    # Mail — uses the "log" driver by default (no real emails sent locally)
+    MAIL_MAILER=log
+    MAIL_HOST=127.0.0.1
+    MAIL_PORT=2525
+    MAIL_USERNAME=null
+    MAIL_PASSWORD=null
+    MAIL_FROM_ADDRESS="hello@example.com"
+    MAIL_FROM_NAME="${APP_NAME}"
+    ```
+
+    Make sure the `tourify` database exists in MySQL before continuing:
+
+    ```bash
+    mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS tourify;"
+    ```
+  </Step>
+
+  <Step title="Generate the application key">
+    Laravel requires a unique encryption key. Generate one with Artisan — it will be written directly into your `.env` file.
+
+    ```bash
+    php artisan key:generate
+    ```
+  </Step>
+
+  <Step title="Run migrations and seeders">
+    Create all database tables and populate them with sample cities, categories, places, and events.
+
+    ```bash
+    php artisan migrate --seed
+    ```
+  </Step>
+
+  <Step title="Create the storage symlink">
+    Expose the `storage/app/public` directory through the web server so uploaded images are publicly accessible.
+
+    ```bash
+    php artisan storage:link
+    ```
+  </Step>
+
+  <Step title="Start the development server">
+    Launch the built-in PHP development server on port 8000.
+
+    ```bash
+    php artisan serve
+    ```
+
+    The API will now be available at `http://localhost:8000/api`.
+  </Step>
+</Steps>
+
+<Tip>
+  Instead of running `php artisan serve` on its own, you can use the `composer run dev` script to start **all services concurrently** — the HTTP server, queue worker, Pail log viewer, and Vite asset pipeline — in a single terminal with colour-coded output:
+
+  ```bash
+  composer run dev
+  ```
+</Tip>
+
+## Verify the API is running
+
+Once the server is up, confirm it is responding correctly by fetching the list of cities:
+
+```bash
+curl -s http://localhost:8000/api/cities | head -c 500
+```
+
+You should receive a JSON response containing an array of city objects. A successful response looks like:
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "Barcelona",
+      "description": "...",
+      "image": "..."
+    }
+  ]
+}
+```
+
+If you receive a `500` error, double-check your database credentials in `.env` and ensure the `tourify` database exists and migrations have been run.
+
+---
+
+## Environment variables reference
+
+The table below documents every variable that requires attention during local setup. All others default to sensible values for development.
+
+<ParamField body="APP_URL" type="string" required>
+  The full base URL of the backend server, including the port. Must match the address used when starting `php artisan serve`. The frontend reads this URL to build API requests.
+
+  Example: `http://localhost:8000`
+</ParamField>
+
+<ParamField body="DB_CONNECTION" type="string" required>
+  The database driver. Tourify is built for **MySQL** — keep this value as `mysql`.
+</ParamField>
+
+<ParamField body="DB_HOST" type="string" required>
+  Hostname of the MySQL server. For a local installation this is typically `127.0.0.1`.
+</ParamField>
+
+<ParamField body="DB_PORT" type="string" required>
+  Port MySQL is listening on. The default MySQL port is `3306`.
+</ParamField>
+
+<ParamField body="DB_DATABASE" type="string" required>
+  Name of the MySQL database. Create this database before running migrations. Defaults to `tourify`.
+</ParamField>
+
+<ParamField body="DB_USERNAME" type="string" required>
+  MySQL user that has full privileges on `DB_DATABASE`. Defaults to `root`.
+</ParamField>
+
+<ParamField body="DB_PASSWORD" type="string">
+  Password for `DB_USERNAME`. Leave blank if your local MySQL root account has no password.
+</ParamField>
+
+<ParamField body="FILESYSTEM_DISK" type="string">
+  Where uploaded files are stored. Defaults to `local`, which stores files in `storage/app`. Set to `public` to serve files via the storage symlink, or to `s3` for AWS S3 storage.
+</ParamField>

@@ -1,0 +1,203 @@
+---
+title: "Categories API Endpoints: List and Retrieve Categories"
+sidebarTitle: "Categories"
+description: "REST endpoints to list all place categories and retrieve a single category with its places. No authentication required."
+---
+
+Categories classify places within Tourify (e.g. Monuments, Restaurants, Museums). All category endpoints are publicly accessible — no authentication token is required.
+
+---
+
+## List Categories
+
+<Badge variant="default">GET</Badge> `/api/categories`
+
+Returns an alphabetically sorted array of all categories.
+
+**Authentication:** Not required.
+
+### Response — `200 OK`
+
+Returns a JSON array. Each element has the following shape:
+
+<ResponseField name="[].id" type="integer">
+  Auto-incremented category ID.
+</ResponseField>
+
+<ResponseField name="[].name" type="string">
+  The category name (e.g. `"Museums"`, `"Restaurants"`).
+</ResponseField>
+
+<ResponseField name="[].description" type="string | null">
+  An optional description of the category.
+</ResponseField>
+
+<ResponseField name="[].created_at" type="string">
+  ISO 8601 creation timestamp.
+</ResponseField>
+
+<ResponseField name="[].updated_at" type="string">
+  ISO 8601 last-update timestamp.
+</ResponseField>
+
+```bash Example request
+curl -X GET http://localhost:8000/api/categories \
+  -H "Accept: application/json"
+```
+
+```json Example response (200)
+[
+  {
+    "id": 1,
+    "name": "Museums",
+    "description": "Art galleries, history museums, and science centres.",
+    "created_at": "2026-05-01T08:00:00.000000Z",
+    "updated_at": "2026-05-01T08:00:00.000000Z"
+  },
+  {
+    "id": 2,
+    "name": "Monuments",
+    "description": "Historic monuments and architectural landmarks.",
+    "created_at": "2026-05-01T08:00:00.000000Z",
+    "updated_at": "2026-05-01T08:00:00.000000Z"
+  },
+  {
+    "id": 3,
+    "name": "Restaurants",
+    "description": null,
+    "created_at": "2026-05-01T08:00:00.000000Z",
+    "updated_at": "2026-05-01T08:00:00.000000Z"
+  }
+]
+```
+
+---
+
+## Get Category
+
+<Badge variant="default">GET</Badge> `/api/categories/{category}`
+
+Returns a single category by ID with all related places eager-loaded. Each place includes its images, city, and reviews. A computed `average_rating` field is appended to every place.
+
+**Authentication:** Not required.
+
+### Path parameters
+
+<ParamField path="category" type="integer" required>
+  The ID of the category to retrieve.
+</ParamField>
+
+### Response — `200 OK`
+
+<ResponseField name="id" type="integer">
+  The category's ID.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The category name.
+</ResponseField>
+
+<ResponseField name="description" type="string | null">
+  An optional description of the category.
+</ResponseField>
+
+<ResponseField name="places" type="array">
+  All places that belong to this category. Each place includes its images, city, reviews, and a computed average rating.
+
+  <Expandable title="place fields">
+    <ResponseField name="places[].id" type="integer">Place ID.</ResponseField>
+    <ResponseField name="places[].city_id" type="integer">FK to the parent city.</ResponseField>
+    <ResponseField name="places[].category_id" type="integer">FK to this category.</ResponseField>
+    <ResponseField name="places[].name" type="string">Place name.</ResponseField>
+    <ResponseField name="places[].description" type="string">Long-form description of the place.</ResponseField>
+    <ResponseField name="places[].address" type="string">Street address of the place.</ResponseField>
+    <ResponseField name="places[].latitude" type="number | null">Decimal latitude (precision: 10, scale: 7).</ResponseField>
+    <ResponseField name="places[].longitude" type="number | null">Decimal longitude (precision: 10, scale: 7).</ResponseField>
+    <ResponseField name="places[].average_rating" type="number | null">
+      Computed mean of all review ratings for this place, rounded to one decimal place. `null` if there are no reviews.
+    </ResponseField>
+    <ResponseField name="places[].images" type="array">
+      Polymorphic images attached to the place via the `imageable` morph relation.
+    </ResponseField>
+    <ResponseField name="places[].city" type="object">
+      The city this place belongs to (`id`, `name`, `description`, `country`).
+    </ResponseField>
+    <ResponseField name="places[].reviews" type="array">
+      All reviews submitted for this place.
+    </ResponseField>
+    <ResponseField name="places[].created_at" type="string">ISO 8601 creation timestamp.</ResponseField>
+    <ResponseField name="places[].updated_at" type="string">ISO 8601 last-update timestamp.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 creation timestamp.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string">
+  ISO 8601 last-update timestamp.
+</ResponseField>
+
+<Note>
+  If no category with the given `{category}` ID exists, Laravel returns a `404 Not Found` response automatically via model binding.
+</Note>
+
+```bash Example request
+curl -X GET http://localhost:8000/api/categories/2 \
+  -H "Accept: application/json"
+```
+
+```json Example response (200)
+{
+  "id": 2,
+  "name": "Monuments",
+  "description": "Historic monuments and architectural landmarks.",
+  "places": [
+    {
+      "id": 3,
+      "city_id": 1,
+      "category_id": 2,
+      "name": "Sagrada Família",
+      "description": "Antoni Gaudí's iconic unfinished basilica, a UNESCO World Heritage Site.",
+      "address": "Carrer de Mallorca, 401, 08013 Barcelona",
+      "latitude": 41.4036299,
+      "longitude": 2.1743558,
+      "average_rating": 4.8,
+      "images": [
+        {
+          "id": 21,
+          "url": "https://example.com/images/sagrada.jpg",
+          "imageable_type": "App\\Models\\Place",
+          "imageable_id": 3,
+          "created_at": "2026-05-01T08:00:00.000000Z",
+          "updated_at": "2026-05-01T08:00:00.000000Z"
+        }
+      ],
+      "city": {
+        "id": 1,
+        "name": "Barcelona",
+        "description": "A vibrant city on the northeastern coast of Spain.",
+        "country": "Spain",
+        "created_at": "2026-05-01T08:00:00.000000Z",
+        "updated_at": "2026-05-01T08:00:00.000000Z"
+      },
+      "reviews": [
+        {
+          "id": 5,
+          "reviewable_type": "App\\Models\\Place",
+          "reviewable_id": 3,
+          "user_id": 42,
+          "rating": 5,
+          "comment": "Absolutely breathtaking.",
+          "created_at": "2026-05-10T14:22:00.000000Z",
+          "updated_at": "2026-05-10T14:22:00.000000Z"
+        }
+      ],
+      "created_at": "2026-05-01T08:00:00.000000Z",
+      "updated_at": "2026-05-01T08:00:00.000000Z"
+    }
+  ],
+  "created_at": "2026-05-01T08:00:00.000000Z",
+  "updated_at": "2026-05-01T08:00:00.000000Z"
+}
+```

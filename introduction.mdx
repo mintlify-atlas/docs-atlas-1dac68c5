@@ -1,0 +1,62 @@
+---
+title: "Tourify: Explore Cities, Places & Tourist Events"
+sidebarTitle: "Introduction"
+description: "Tourify is a cross-platform mobile app backed by a Laravel 13 REST API for discovering cities, places, and tourist events with favorites, reviews, and push notifications."
+---
+
+Tourify is a full-stack tourism platform composed of an **Expo/React Native** mobile frontend and a **Laravel 13** REST API backend. Users can browse cities and points of interest, discover upcoming tourist events, save favorites, leave reviews, register for events, and receive real-time push notifications — all from iOS, Android, or the web.
+
+<CardGroup cols={2}>
+  <Card title="Backend Quickstart" icon="server" href="/quickstart-backend">
+    Set up the Laravel API locally in minutes
+  </Card>
+  <Card title="Frontend Quickstart" icon="mobile" href="/quickstart-frontend">
+    Run the Expo app on iOS, Android, or web
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    Explore all REST endpoints with request/response details
+  </Card>
+  <Card title="Core Features" icon="star" href="/features/authentication">
+    Authentication, favorites, reviews, events, and more
+  </Card>
+</CardGroup>
+
+## What is Tourify?
+
+Tourify helps travellers and locals discover the best places and events in any city. The platform is split into two parts:
+
+- **Backend** — A Laravel 13 REST API providing JSON endpoints for all resources, protected with Laravel Sanctum token authentication.
+- **Frontend** — An Expo (React Native) app with bottom-tab navigation that consumes the API, stores the auth token securely on-device, and registers for Expo push notifications.
+
+## Tech Stack
+
+<CardGroup cols={2}>
+  <Card title="Laravel 13" icon="php" href="/quickstart-backend">
+    PHP 8.3 · Sanctum · MySQL · Blade admin panel
+  </Card>
+  <Card title="Expo / React Native" icon="react" href="/quickstart-frontend">
+    React 19 · React Navigation · Expo Notifications
+  </Card>
+</CardGroup>
+
+## Key Features
+
+- **Token-based auth** — Register, log in, and recover passwords via Sanctum API tokens.
+- **Cities, Places & Categories** — Browse filterable lists and detailed views.
+- **Events** — Discover upcoming tourist events and register to attend.
+- **Favorites** — Bookmark places, events, or cities with polymorphic favorites.
+- **Reviews** — Rate and comment on places and events (1–5 stars).
+- **Push Notifications** — Expo Push Service integration with an in-app notification center.
+- **Admin Panel** — Web-based Blade UI for managing all content and users.
+
+## Project Structure
+
+```
+tourify/
+├── backend/    # Laravel 13 REST API + Blade admin panel
+└── frontend/   # Expo / React Native mobile app
+```
+
+<Tip>
+  New here? Start with the [Backend Quickstart](/quickstart-backend) to get the API running, then follow the [Frontend Quickstart](/quickstart-frontend) to launch the mobile app.
+</Tip>

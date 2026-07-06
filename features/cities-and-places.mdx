@@ -1,0 +1,314 @@
+---
+title: "Browse Cities, Categories & Places in Tourify"
+sidebarTitle: "Cities & Places"
+description: "Explore Tourify's city and place browsing features. Filter places by city, category, or search term, and retrieve full details with average ratings."
+---
+
+## Resource hierarchy
+
+Tourify organises its content as a three-level hierarchy:
+
+```
+Cities
+└── Places  (each place belongs to one city and one category)
+    └── Reviews, Images, Events
+Categories
+└── Places  (cross-cutting — a category groups places across cities)
+```
+
+All city, category, and place listing endpoints are **public** — no authentication required.
+
+---
+
+## Cities
+
+### GET /api/cities
+
+Returns all cities ordered alphabetically, each with their associated images.
+
+<CodeGroup>
+```bash cURL
+curl -s http://localhost:8000/api/cities \
+  -H "Accept: application/json"
+```
+
+```json Response (200)
+[
+  {
+    "id": 1,
+    "name": "Barcelona",
+    "description": "Ciudad costera llena de arte y arquitectura.",
+    "created_at": "2025-01-10T08:00:00.000000Z",
+    "updated_at": "2025-01-10T08:00:00.000000Z",
+    "images": [
+      {
+        "id": 5,
+        "imageable_id": 1,
+        "imageable_type": "city",
+        "url": "https://example.com/storage/cities/barcelona.jpg"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Madrid",
+    "description": "La capital de España, vibrante y cosmopolita.",
+    "created_at": "2025-01-10T08:00:00.000000Z",
+    "updated_at": "2025-01-10T08:00:00.000000Z",
+    "images": []
+  }
+]
+```
+</CodeGroup>
+
+---
+
+### GET /api/cities/{city}
+
+Returns a single city with full nested data: its images, all places (with images, category, and average rating), and all events (with images and associated place).
+
+<CodeGroup>
+```bash cURL
+curl -s http://localhost:8000/api/cities/1 \
+  -H "Accept: application/json"
+```
+
+```json Response (200)
+{
+  "id": 1,
+  "name": "Barcelona",
+  "description": "Ciudad costera llena de arte y arquitectura.",
+  "images": [
+    {
+      "id": 5,
+      "url": "https://example.com/storage/cities/barcelona.jpg"
+    }
+  ],
+  "places": [
+    {
+      "id": 10,
+      "name": "Sagrada Família",
+      "address": "Carrer de Mallorca, 401",
+      "average_rating": 4.8,
+      "images": [
+        { "id": 22, "url": "https://example.com/storage/places/sagrada.jpg" }
+      ],
+      "category": { "id": 3, "name": "Monumentos" }
+    }
+  ],
+  "events": [
+    {
+      "id": 7,
+      "title": "Festa Major de Gràcia",
+      "date": "2025-08-15T18:00:00.000000Z",
+      "images": [],
+      "place": { "id": 10, "name": "Sagrada Família" }
+    }
+  ]
+}
+```
+</CodeGroup>
+
+---
+
+## Categories
+
+### GET /api/categories
+
+Returns all categories ordered alphabetically.
+
+<CodeGroup>
+```bash cURL
+curl -s http://localhost:8000/api/categories \
+  -H "Accept: application/json"
+```
+
+```json Response (200)
+[
+  { "id": 1, "name": "Gastronomía", "created_at": "...", "updated_at": "..." },
+  { "id": 2, "name": "Museos",      "created_at": "...", "updated_at": "..." },
+  { "id": 3, "name": "Monumentos",  "created_at": "...", "updated_at": "..." },
+  { "id": 4, "name": "Naturaleza",  "created_at": "...", "updated_at": "..." }
+]
+```
+</CodeGroup>
+
+---
+
+### GET /api/categories/{category}
+
+Returns a single category with all its places. Each place includes images, the city it belongs to, and an `average_rating` computed from its reviews.
+
+<CodeGroup>
+```bash cURL
+curl -s http://localhost:8000/api/categories/3 \
+  -H "Accept: application/json"
+```
+
+```json Response (200)
+{
+  "id": 3,
+  "name": "Monumentos",
+  "places": [
+    {
+      "id": 10,
+      "name": "Sagrada Família",
+      "address": "Carrer de Mallorca, 401",
+      "average_rating": 4.8,
+      "city": { "id": 1, "name": "Barcelona" },
+      "images": [
+        { "id": 22, "url": "https://example.com/storage/places/sagrada.jpg" }
+      ]
+    }
+  ]
+}
+```
+</CodeGroup>
+
+---
+
+## Places
+
+### GET /api/places
+
+Returns all places, optionally filtered. Results include images, city, category, and an `average_rating` field. The list is sorted by `average_rating` descending — highest-rated places appear first.
+
+**Query parameters**
+
+<ParamField query="city_id" type="integer">
+  Filter places to a specific city. Pass the numeric city ID (e.g. `city_id=1`).
+</ParamField>
+
+<ParamField query="category_id" type="integer">
+  Filter places to a specific category. Pass the numeric category ID (e.g. `category_id=3`).
+</ParamField>
+
+<ParamField query="search" type="string">
+  Full-text search across the place name, address, and city name. The search is case-insensitive and uses a `LIKE %term%` match.
+</ParamField>
+
+<CodeGroup>
+```bash All places
+curl -s "http://localhost:8000/api/places" \
+  -H "Accept: application/json"
+```
+
+```bash Filter by city
+curl -s "http://localhost:8000/api/places?city_id=1" \
+  -H "Accept: application/json"
+```
+
+```bash Filter by category
+curl -s "http://localhost:8000/api/places?category_id=3" \
+  -H "Accept: application/json"
+```
+
+```bash Search by name
+curl -s "http://localhost:8000/api/places?search=sagrada" \
+  -H "Accept: application/json"
+```
+
+```bash Combined filters
+curl -s "http://localhost:8000/api/places?city_id=1&category_id=3&search=fam" \
+  -H "Accept: application/json"
+```
+</CodeGroup>
+
+```json Response (200)
+[
+  {
+    "id": 10,
+    "city_id": 1,
+    "category_id": 3,
+    "name": "Sagrada Família",
+    "description": "Basílica modernista diseñada por Antoni Gaudí.",
+    "address": "Carrer de Mallorca, 401, Barcelona",
+    "latitude": "41.4036299",
+    "longitude": "2.1743558",
+    "average_rating": 4.8,
+    "created_at": "2025-01-15T09:00:00.000000Z",
+    "updated_at": "2025-01-15T09:00:00.000000Z",
+    "images": [
+      { "id": 22, "url": "https://example.com/storage/places/sagrada.jpg" }
+    ],
+    "city": { "id": 1, "name": "Barcelona" },
+    "category": { "id": 3, "name": "Monumentos" }
+  }
+]
+```
+
+<Tip>
+  Combine `city_id` and `category_id` together to power the filtered browse view — e.g. "all museums in Barcelona".
+</Tip>
+
+---
+
+### GET /api/places/{place}
+
+Returns a single place with complete detail. The response includes:
+
+| Field | Description |
+|---|---|
+| `images` | All images associated with this place via the polymorphic `imageable` relationship |
+| `city` | The parent city object |
+| `category` | The parent category object |
+| `reviews` | All reviews, each including the `user` who wrote it |
+| `average_rating` | Arithmetic mean of all review ratings, rounded to 1 decimal place |
+
+<CodeGroup>
+```bash cURL
+curl -s http://localhost:8000/api/places/10 \
+  -H "Accept: application/json"
+```
+
+```json Response (200)
+{
+  "id": 10,
+  "city_id": 1,
+  "category_id": 3,
+  "name": "Sagrada Família",
+  "description": "Basílica modernista diseñada por Antoni Gaudí.",
+  "address": "Carrer de Mallorca, 401, Barcelona",
+  "latitude": "41.4036299",
+  "longitude": "2.1743558",
+  "average_rating": 4.8,
+  "images": [
+    { "id": 22, "url": "https://example.com/storage/places/sagrada.jpg" }
+  ],
+  "city": { "id": 1, "name": "Barcelona" },
+  "category": { "id": 3, "name": "Monumentos" },
+  "reviews": [
+    {
+      "id": 1,
+      "rating": 5,
+      "comment": "Una obra de arte impresionante.",
+      "created_at": "2025-03-10T14:00:00.000000Z",
+      "user": { "id": 42, "name": "María García" }
+    },
+    {
+      "id": 2,
+      "rating": 4,
+      "comment": "Las colas son largas pero vale la pena.",
+      "created_at": "2025-03-12T11:00:00.000000Z",
+      "user": { "id": 7, "name": "Carlos López" }
+    }
+  ]
+}
+```
+</CodeGroup>
+
+---
+
+## Sorting logic
+
+The `GET /api/places` endpoint sorts results by `reviews_avg_rating` in **descending order** before returning the collection. This means the best-rated places always appear at the top of the list, regardless of other applied filters.
+
+```php PlaceController.php (excerpt)
+$places = $query->orderByDesc('reviews_avg_rating')->get()
+    ->map(fn($place) => [
+        ...$place->toArray(),
+        'average_rating' => round($place->reviews_avg_rating ?? 0, 1),
+    ]);
+```
+
+Places with no reviews have an `average_rating` of `0.0` and appear at the end.

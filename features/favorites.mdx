@@ -1,0 +1,289 @@
+---
+title: "Save Favorites: Places, Events & Cities"
+sidebarTitle: "Favorites"
+description: "Tourify uses polymorphic favorites to let users bookmark places, events, or cities. Learn how to add, list, and remove favorites via the API."
+---
+
+## Overview
+
+Favorites in Tourify are **polymorphic** — a single `favorites` table stores bookmarks for any content type using the `favorable_type` and `favorable_id` columns. The same API endpoints handle places, events, and cities uniformly.
+
+<Note>
+  All favorites endpoints require authentication. Include the `Authorization: Bearer {your-token}` header on every request.
+</Note>
+
+**Supported `favorable_type` values:**
+
+| Value | Target model |
+|---|---|
+| `place` | A tourist place |
+| `event` | A scheduled event |
+| `city` | A city |
+
+The database prevents duplicate favorites through `firstOrCreate` on the `(user_id, favorable_id, favorable_type)` combination.
+
+---
+
+## Endpoints
+
+### GET /api/favorites
+
+Returns all favorites belonging to the authenticated user. Each favorite includes the full related item (`favorable`) with its images loaded.
+
+<CodeGroup>
+```bash cURL
+curl -s http://localhost:8000/api/favorites \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321"
+```
+
+```json Response (200)
+[
+  {
+    "id": 55,
+    "favorable_type": "place",
+    "favorable_id": 10,
+    "created_at": "2025-04-10T12:00:00.000000Z",
+    "favorable": {
+      "id": 10,
+      "name": "Sagrada Família",
+      "address": "Carrer de Mallorca, 401, Barcelona",
+      "city_id": 1,
+      "category_id": 3,
+      "images": [
+        { "id": 22, "url": "https://example.com/storage/places/sagrada.jpg" }
+      ]
+    }
+  },
+  {
+    "id": 60,
+    "favorable_type": "event",
+    "favorable_id": 7,
+    "created_at": "2025-05-01T09:15:00.000000Z",
+    "favorable": {
+      "id": 7,
+      "title": "Visita nocturna a la Sagrada Família",
+      "date": "2025-08-20T21:00:00.000000Z",
+      "images": [
+        { "id": 31, "url": "https://example.com/storage/events/nocturna.jpg" }
+      ]
+    }
+  },
+  {
+    "id": 63,
+    "favorable_type": "city",
+    "favorable_id": 1,
+    "created_at": "2025-05-10T16:45:00.000000Z",
+    "favorable": {
+      "id": 1,
+      "name": "Barcelona",
+      "images": [
+        { "id": 5, "url": "https://example.com/storage/cities/barcelona.jpg" }
+      ]
+    }
+  }
+]
+```
+</CodeGroup>
+
+---
+
+### POST /api/favorites
+
+Add an item to the authenticated user's favorites. If the item is already favorited, the existing record is returned (no duplicate is created).
+
+**Required fields**
+
+<ParamField body="favorable_id" type="integer" required>
+  The primary key of the item to bookmark (e.g. `10` for place with ID 10).
+</ParamField>
+
+<ParamField body="favorable_type" type="string" required>
+  The type of item. Must be one of `place`, `event`, or `city`.
+</ParamField>
+
+<CodeGroup>
+```bash Favorite a place
+curl -s -X POST http://localhost:8000/api/favorites \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321" \
+  -d '{
+    "favorable_id": 10,
+    "favorable_type": "place"
+  }'
+```
+
+```bash Favorite an event
+curl -s -X POST http://localhost:8000/api/favorites \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321" \
+  -d '{
+    "favorable_id": 7,
+    "favorable_type": "event"
+  }'
+```
+
+```bash Favorite a city
+curl -s -X POST http://localhost:8000/api/favorites \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321" \
+  -d '{
+    "favorable_id": 1,
+    "favorable_type": "city"
+  }'
+```
+
+```json Response (201)
+{
+  "id": 55,
+  "user_id": 42,
+  "favorable_id": 10,
+  "favorable_type": "place",
+  "created_at": "2025-04-10T12:00:00.000000Z",
+  "updated_at": "2025-04-10T12:00:00.000000Z"
+}
+```
+</CodeGroup>
+
+---
+
+### DELETE /api/favorites/{favorite}
+
+Remove a favorite by its own ID. The server checks that the favorite belongs to the authenticated user and returns `403` if it does not.
+
+<CodeGroup>
+```bash cURL
+curl -s -X DELETE http://localhost:8000/api/favorites/55 \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321"
+```
+
+```json Response (200)
+{
+  "message": "Favorito eliminado."
+}
+```
+
+```json Response (403 — not your favorite)
+{
+  "message": "No autorizado."
+}
+```
+</CodeGroup>
+
+---
+
+### DELETE /api/favorites
+
+Remove a favorite by its morph pair (`favorable_id` + `favorable_type`) instead of by its own ID. This is the preferred method in the mobile app because the frontend tracks favorites by type and item ID rather than storing the `favorite.id`.
+
+**Required fields**
+
+<ParamField body="favorable_id" type="integer" required>
+  The primary key of the item to un-bookmark.
+</ParamField>
+
+<ParamField body="favorable_type" type="string" required>
+  The type of the item. Must be one of `place`, `event`, or `city`.
+</ParamField>
+
+<CodeGroup>
+```bash cURL
+curl -s -X DELETE http://localhost:8000/api/favorites \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer 15|xYzAbCdEfGhIjKlMnOpQrStUvWx0987654321" \
+  -d '{
+    "favorable_id": 10,
+    "favorable_type": "place"
+  }'
+```
+
+```json Response (200)
+{
+  "message": "Favorito eliminado."
+}
+```
+</CodeGroup>
+
+---
+
+## Frontend integration
+
+The `useFavorites` hook manages the favorites list in the React Native app. It provides `isFavorite(type, id)` to check whether an item is bookmarked and `toggleFavorite(type, id)` to add or remove it atomically. The morph-based delete (`DELETE /api/favorites` with a body) is used to avoid storing the `favorite.id` in client state.
+
+```js hooks/useFavorites.js
+import { useCallback, useEffect, useState } from "react";
+import { del, get, post } from "../services/post";
+
+export function useFavorites() {
+  const [favorites, setFavorites] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setFavorites(await get("/favorites"));
+    } catch {
+      setFavorites([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  // Check if an item is already favorited
+  const isFavorite = useCallback(
+    (type, id) =>
+      favorites.some((f) => f.favorable_type === type && f.favorable_id === id),
+    [favorites],
+  );
+
+  // Add or remove a favorite based on current state
+  const toggleFavorite = useCallback(
+    async (type, id) => {
+      if (isFavorite(type, id)) {
+        // Uses morph-based DELETE — no need to know the favorite's own ID
+        await del("/favorites", { favorable_type: type, favorable_id: id });
+        setFavorites((prev) =>
+          prev.filter(
+            (f) => !(f.favorable_type === type && f.favorable_id === id),
+          ),
+        );
+      } else {
+        const newFav = await post("/favorites", {
+          favorable_type: type,
+          favorable_id: id,
+        });
+        setFavorites((prev) => [
+          ...prev,
+          { ...newFav, favorable_type: type, favorable_id: id },
+        ]);
+      }
+    },
+    [isFavorite],
+  );
+
+  return { favorites, loading, refresh: load, isFavorite, toggleFavorite };
+}
+```
+
+**Usage example in a screen:**
+
+```js PlaceDetailScreen.jsx (excerpt)
+const { isFavorite, toggleFavorite } = useFavorites();
+
+const favorited = isFavorite("place", place.id);
+
+<TouchableOpacity onPress={() => toggleFavorite("place", place.id)}>
+  <Ionicons
+    name={favorited ? "heart" : "heart-outline"}
+    size={24}
+    color={favorited ? "#e74c3c" : "#999"}
+  />
+</TouchableOpacity>
+```
